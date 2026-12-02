@@ -51,6 +51,17 @@ the new model lives in another, animated scene with its own lighting. New render
 - Python trap: a `walk(op)` helper that follows `GetNext()` also visits the op's siblings; `walk(group)` hit the floor's
   tags too (the floor went camera-invisible). Use `[group] + list(walk(group.GetDown()))`.
 
+## A product reflection for a cut-out on a coloured layout background
+- Asked for "a rendered reflection, properly composed, no white, the product standing on it": render the product on a
+  black gloss floor (take: floor texture-tag material override) AND the same floor without the product (clean plate:
+  product render visibility off). Difference matte on luminance: alpha = 1 - L(with) / L(plate), colour = (with -
+  (1 - alpha) * plate) / alpha. The floor's own mirror image of the studio (near white) cancels out; what remains is the
+  product's reflection and its contact shade. Fade it with distance below each column's own bottom edge (wheels and
+  feet start their own reflection), counting only columns that reach the floor (side buckles end higher).
+- Dead ends: a mirrored silhouette filled with floor pixels (read as a fake blob); Redshift matte with Reflection Scale
+  (lost in straight-alpha PNG); lights' reflection contribution `[10034] = 0` (white gone, but the product's own reflection
+  went black too).
+
 ## Workflow that kept iterations cheap
 solve (numpy, writes camera matrices) -> c4dpy build (load the original, add cameras / instance / takes / render
 settings, Save-As a new file) -> Commandline previews at ~420 px per take -> a side-by-side sheet with the old stills.
