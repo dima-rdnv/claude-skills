@@ -1,11 +1,11 @@
 # Claude skills for 3D and motion design
 
 **Production-tested know-how that lets Claude work in Houdini, Cinema 4D, Unreal Engine, After
-Effects and Premiere Pro.**
+Effects, Premiere Pro and Figma.**
 
 Through MCP, Claude can already call an app's Python API. What it lacks is the knowledge you only
 get by doing the work: which parameter ID does the job, which call crashes the editor, which setup
-looked right and did nothing. These 27 [Agent Skills](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)
+looked right and did nothing. These 31 [Agent Skills](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)
 hold that knowledge. Each one was written during real production work and grows with every session.
 
 - **Verified or labelled.** A recipe goes in only after it worked in a real scene, with the version
@@ -30,7 +30,7 @@ flowchart TB
 ## The skills
 
 The skills sit in one folder per app: [`houdini/`](houdini), [`cinema4d/`](cinema4d),
-[`unreal/`](unreal), [`adobe/`](adobe) and [`general/`](general). Each app has a **core** skill
+[`unreal/`](unreal), [`adobe/`](adobe), [`figma/`](figma) and [`general/`](general). Each app has a **core** skill
 that Claude loads every time it touches that app. The core skill tells Claude which of the others
 to load for the task.
 
@@ -93,6 +93,15 @@ a script into an inbox folder and the panel writes the result back as JSON.
 | [aftereffects-look-matching](adobe/aftereffects-look-matching/SKILL.md) | **Matching a reference clip's look with an adjustment layer, through the bridge.** Exact display values with `sampleImage` (PNG frames are unusable in a 32 bpc OCIO project), a composition-independent look signature for a different cut, a closed-loop pattern-search optimiser on a sandbox duplicate, Lumetri and Color Balance property ids, a starting recipe. |
 | [premiere-bridge](adobe/premiere-bridge/SKILL.md) | **Premiere Pro, Windows.** A self-signed [panel](adobe/premiere-bridge/panel) (CEP 12 ignores debug mode), inspecting sequences and bins, frame export, relinking to transcoded media with before-and-after proof, transcode settings that keep the picture identical. |
 
+### Figma
+
+Connects through Figma's MCP server (`use_figma`, `upload_assets`, `get_screenshot`). Load it with
+Figma's own `figma-use` skill, which covers the Plugin API itself.
+
+| Skill | What it's for |
+|---|---|
+| [figma-mcp](figma/figma-mcp/SKILL.md) | **Core: start here.** House rules (crop images in Figma, never pre-crop; re-read the designer's live edits before restructuring; name frames by position), uploading local files into existing layers and reusing one upload in many, boards of Instagram posts and stories, finding the source file of an image the user shows, screenshots of very large boards, traps (auto-layout white fills, constraints on resize, local fonts). |
+
 ### General
 
 | Skill | What it's for |
@@ -109,6 +118,7 @@ a script into an inbox folder and the panel writes the result back as JSON.
 | Unreal Engine | Epic's Unreal MCP plugin + Python remote execution | UE 5.8, Windows |
 | After Effects | Included panel, [install.ps1](adobe/aftereffects-bridge/scripts/install.ps1) or [install.sh](adobe/aftereffects-bridge/scripts/install.sh) | AE 2026, Windows and macOS |
 | Premiere Pro | Included panel, [install.ps1](adobe/premiere-bridge/scripts/install.ps1) | Premiere 2026, Windows |
+| Figma | Figma's MCP server (`use_figma`, `upload_assets`), plus Figma in Chrome for local fonts | Figma, December 2026, Windows |
 
 Setup notes, including the problems we ran into, are in each app's core or bridge skill.
 
@@ -124,7 +134,7 @@ claude plugin marketplace add dima-rdnv/claude-skills
 claude plugin install cinema4d@dima-rdnv
 ```
 
-The plugins match the folders: `houdini`, `cinema4d`, `unreal`, `adobe` and `general`. To get new findings
+The plugins match the folders: `houdini`, `cinema4d`, `unreal`, `adobe`, `figma` and `general`. To get new findings
 later, run `claude plugin marketplace update dima-rdnv` and then `claude plugin update
 cinema4d@dima-rdnv`. Skills installed this way are named with the plugin first, for example
 `cinema4d:cinema4d-redshift`.

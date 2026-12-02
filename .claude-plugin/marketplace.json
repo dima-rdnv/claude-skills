@@ -4,7 +4,7 @@
     "name": "dima-rdnv"
   },
   "metadata": {
-    "description": "Verified, production-tested Agent Skills for Houdini, Cinema 4D, Unreal Engine, After Effects and Premiere Pro"
+    "description": "Verified, production-tested Agent Skills for Houdini, Cinema 4D, Unreal Engine, After Effects, Premiere Pro and Figma"
   },
   "plugins": [
     {
@@ -63,7 +63,17 @@
         "./adobe/aftereffects-bridge",
         "./adobe/aftereffects-scripting",
         "./adobe/aftereffects-expression-rigs",
+        "./adobe/aftereffects-look-matching",
         "./adobe/premiere-bridge"
+      ]
+    },
+    {
+      "name": "figma",
+      "description": "Figma through the Figma MCP: crop images in Figma (never pre-crop), uploading local files into layers, boards of Instagram posts and stories, matching shown images to source files, large-board screenshots, local-font and layout traps",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./figma/figma-mcp"
       ]
     },
     {
