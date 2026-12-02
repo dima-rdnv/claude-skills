@@ -156,6 +156,20 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   enabled in that comp, including a reference clip left on top. Grid of 384 points ~0.2 s via a text
   layer expression read with `valueAtTime(0, false).text`. Colour matching workflow:
   `aftereffects-look-matching`.
+- **A 16-bpc project without a working space is different** (verified Dec 2026): `saveFrameToPng` of a graded
+  still comp (EXR layers + Magic Bullet Looks + Curves) matched the client's final JPEG to ~1 level of 255, so it is a
+  fine way to push new renders through an existing grade: duplicate the comp, `replaceSource` the EXR layers, resize
+  the comp (scale adjustment-layer solids to cover it: an adjustment layer only works inside its bounds).
+  Two 3840x3840 frames of that grow AE's RAM cache to ~89 GB, starving other renders: `app.purge(PurgeTarget.ALL_CACHES)`
+  frees it, but it also clears the undo history of whatever project is open — check `app.project.file` first.
+- **aerender for a comp without touching the GUI** (verified AE 2026, Dec 2026, while the user had another project
+  open): `aerender -project x.aep -comp "<name>" -s 0 -e 0 -OMtemplate "TIFF Sequence with Alpha" -output
+  ".../name_[#].tif" -mem_usage 20 40` (~1 min). It writes a big-endian TIFF with premultiplied alpha: Pillow reads it
+  as `RGBX` (alpha lost), OpenCV `IMREAD_UNCHANGED` reads all four channels. RGB matched `saveFrameToPng` to 0.3 levels.
+- `ClaudeBridge.writeText(file, text)` takes a **File**, not a path string (a string fails with "Function f.open is
+  undefined" at the bridge's own line 87).
+- The user may open their own project between two scripts: check `app.project.file` at the top of every script that
+  opens, closes, saves or purges.
 - Contact sheets: Pillow (`uv run --with pillow python -I sheet.py …`) worked. Windows ffmpeg 7.1
   segfaulted / heap-crashed on `color`+`overlay`+`vstack` graphs fed with these rgba64 PNGs, and
   `drawtext` fails without a fontconfig file — don't bother.

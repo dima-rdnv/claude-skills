@@ -40,6 +40,13 @@ then traps.
 4. The same image in several layers (post and story): upload once, then in `use_figma` copy
    `{ type: "IMAGE", imageHash, scaleMode: "FILL" }` to the other layers.
 5. Check afterwards that every frame has an image fill (a `findAll` for frames without one).
+6. **Upload PNG, not WebP, for cut-outs.** A lossy WebP with alpha uploaded fine (`success`, new `imageHash`) but never
+   rendered: `getImageByHash(h).getSizeAsync()` threw "Could not read image size from image metadata" and screenshots
+   showed an empty layer. The same render as an 8-bit PNG worked (2400x1800 ~3-4 MB, 3840x3840 ~7 MB; zeroing RGB
+   under alpha 0 shrinks it). After every upload, `getSizeAsync()` on the new hash is the quick check (Dec 2026).
+7. New renders into a COPY of existing panes: duplicate the frames with `node.clone()`, then upload into the copy's
+   image layers. Size, rotation, position and `imageTransform` stay, so a render with the old one's pixel size and
+   framing drops into the same crop; a hidden duplicate of the same render gets the hash copied too.
 Images from the web: the Plugin API cannot fetch URLs; relay them with
 `curl -sL <img> | curl -X POST -H "Content-Type: image/jpeg" --data-binary @- <submitUrl>`.
 

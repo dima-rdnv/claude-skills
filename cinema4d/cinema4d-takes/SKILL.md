@@ -88,6 +88,8 @@ t.SetChecked(True)
   the child takes only, each with its own value where it differs from Main.
 - Two scene files into one file of takes (different frame rates, trimming, hiding, verifying each take against the old files
   without rendering): `references/merge-files-into-takes.md`.
+- Re-shooting old styleframes with a new model (old cameras relative to the model, mapping through a shared sub-part,
+  anchor fitting, close-ups lit like the hero shot via an instance): `references/reshoot-styleframes-new-model.md`.
 - Never call `ov.UpdateSceneNode(...)` while building: it pushes the override value into the scene
   node of the current (Main) take.
 - `t.GetEffectiveCamera(td)` / `t.GetEffectiveRenderData(td)` return a tuple `(object, take)` that
