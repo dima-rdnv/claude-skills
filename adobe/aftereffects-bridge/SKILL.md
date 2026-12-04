@@ -114,6 +114,16 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
 - ExtendScript is ES3: unquoted `in` / `out` / `native` (any ES3 reserved word) as object keys fail
   with "SyntaxError: Illegal use of reserved word" — write `{"in": L.inPoint, "native": …}`. Variable
   names too (`var short = …` fails the same way).
+- **Levels (`ADBE Easy Levels2`) refuses expressions** on every parameter (`canSetExpression` false, AE 26):
+  use Levels (Individual Controls), `ADBE Pro Levels2` (`-0004` Input Black, `-0005` Input White, 0..1).
+  Every effect also has `ADBE Effect Built In Params` > `ADBE Effect Mask Opacity` (Effect Opacity, 0..100),
+  which takes expressions and blends the effect's result with its input.
+- **Probing a heavy comp with `sampleImage` can crash AE** (4 Dec 2026, AE 26): a probe comp holding an
+  instance of a comp with Camera Lens Blur + Displacement Map, nested twice, crashed AE on the second
+  probe; everything since the last save was gone. Save (`p.save()`) right after a build, before any probe,
+  and check renders with aerender frames instead (below).
+- "internal verification failure, sorry! {stream at index matchName=...}" after removing an effect and then
+  adding shape contents in the same script: the script stops there; run the rest in a new script.
 - After `fxParade.addProperty(...)` and `effect.moveTo(i)` the references you already hold to the other
   effects of that layer die ("ReferenceError: Object is invalid"): fetch every effect again by name.
   If the script threw after the add, the effect stays; the rerun must look it up by name, not add another.
@@ -166,6 +176,9 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   open): `aerender -project x.aep -comp "<name>" -s 0 -e 0 -OMtemplate "TIFF Sequence with Alpha" -output
   ".../name_[#].tif" -mem_usage 20 40` (~1 min). It writes a big-endian TIFF with premultiplied alpha: Pillow reads it
   as `RGBX` (alpha lost), OpenCV `IMREAD_UNCHANGED` reads all four channels. RGB matched `saveFrameToPng` to 0.3 levels.
+  The same `-comp` call with `-OMtemplate "H.264 - Match Render Settings - 40 Mbps" -output ".../name.mp4"`
+  renders a final MP4 without a render queue item (4 Dec 2026, AE 26: 24 comps of 180 frames, three
+  aerender processes in parallel). A single frame including the project load took 15-20 s.
 - `ClaudeBridge.writeText(file, text)` takes a **File**, not a path string (a string fails with "Function f.open is
   undefined" at the bridge's own line 87).
 - The user may open their own project between two scripts: check `app.project.file` at the top of every script that
@@ -327,15 +340,31 @@ Merge Paths turning L-brackets into triangles, rotated text far off (and Figma's
 feeds needing Screen, precomposing parts in place, and an expression build-on rig driven by one
 controls null → `references/figma-hud-import.md`.
 
-## HUD precomps with Essential Properties (verified 4 Nov 2026)
-- Controls on a guide null inside the precomp; text/shapes read them by expression; expose with
+## Templates with Essential Properties (HUD precomps 4 Nov 2026, recolourable socials 4 Dec 2026)
+- **The user's rules for any template:** control layers are empty **shape layers** named `CONTROLS`, never
+  nulls; brand colours are **Dropdown Menu Controls** (items like `Light Grey #EEEEEE`, an expression maps
+  the index to RGB), not Color Controls; the animation sits in a **nested comp with transparency** and is
+  coloured **one level above** with Fill effects (one on the nested layer, one on a full-frame background
+  shape). Transparency for dark-on-light art: a full-frame shape layer set as adjustment layer on top of the
+  nested comp with Invert, then Set Channels with R/G/B = 9 (Full) and Alpha = 5 (Luminance); the grain of
+  the original then shows as faint alpha noise in the text colour, like the original look.
+- A nested comp's own Essential Property (e.g. which word to show) is driven from the parent by an
+  expression on the instance override, `layer.property("ADBE Layer Overrides").property("Word").expression =
+  'thisComp.layer("CONTROLS").effect("Word")(1)'`. Overrides set on instances of the parent then reach the
+  nested comp per instance (verified with aerender frames of 24 instances, AE 26).
+- A word picker that keeps the designer's typing: leave the words as Source Text keyframes and pick one
+  with `thisProperty.key(k).value` (k from the dropdown). Each key keeps its exact characters (char 13 / 3
+  line breaks, extra spaces) and style.
+- Controls on the CONTROLS layer; text/shapes read them by expression; expose with
   `prop.canAddToMotionGraphicsTemplate(comp)` + `prop.addToMotionGraphicsTemplateAs(comp, name)`.
   On an instance they live in `layer.property("ADBE Layer Overrides").property(name)` and accept
   expressions (e.g. a value computed from another layer). They list in reverse order of adding.
 - Re-fetch effect properties by name after every `addProperty` (old references go invalid).
   `setPropertyParameters([...])` on a Dropdown Control replaces the effect: a lookup by its new name
-  came back null — find it by `matchName === "ADBE Dropdown Control"` / `propertyIndex`, set the
-  items, then set `name`, then the value.
+  came back null — find it by `propertyIndex`, set the items, then set `name`, then the value. In AE 26
+  (Dec 2026) the added effect's matchName is a pseudo effect (`Pseudo/@@...`), so a lookup by
+  `matchName === "ADBE Dropdown Control"` finds nothing: take `fx.property(n0 + 1)` right after the add
+  (n0 = effect count before). Read it in expressions by index, `effect("Word")(1)`.
 - Corner brackets that follow a size slider: open paths with expressions
   `createPath([[-h,-h+L],[-h,-h],[-h+L,-h]], [], [], false)` in one group + one stroke. Hatch: a line
   + Repeater in a group rotated 45°, clipped by `layer.setTrackMatte(matte, TrackMatteType.ALPHA)`

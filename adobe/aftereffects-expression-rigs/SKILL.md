@@ -1,6 +1,6 @@
 ---
 name: aftereffects-expression-rigs
-description: Controller-driven expression rigs in After Effects built through the bridge — one CONTROLLER null with sliders (counts, seed, speed, focal length), layers indexed by their name, derived values stored in per-layer slider effects, seamless loops, coprime-stride shuffles, 3D helix / spiral flythroughs with a real camera, depth fog with Fill + CC Composite, a guide layer for the paths, and offline checks (expression errors, loop seam, toComp projection, preview frames). Use when the request is "make N layers fly / orbit / loop with sliders for number, density, seed, camera".
+description: Controller-driven expression rigs in After Effects built through the bridge — one CONTROLLER shape layer with sliders and dropdowns (counts, seed, speed, focal length), layers indexed by their name, derived values stored in per-layer slider effects, seamless loops (including Turbulent Noise, which has no Cycle Evolution), coprime-stride shuffles, 3D helix / spiral flythroughs with a real camera, depth fog with Fill + CC Composite, a guide layer for the paths, and offline checks (expression errors, loop seam, toComp projection, preview frames). Use when the request is "make N layers fly / orbit / loop with sliders for number, density, seed, camera".
 ---
 
 # Expression rigs in After Effects (verified AE 26.5, Windows, through the bridge)
@@ -10,7 +10,9 @@ newlines in expression text). This skill is the *how to build a rig* layer on to
 Full worked recipe with the expressions: `references/spiral-flythrough.md`.
 
 ## The pattern
-- **One `CONTROLLER` null** (2D, top of the stack) carrying Slider / Color Control effects. Every other
+- **One `CONTROLLER` layer** (an empty shape layer at the top of the stack; the user's rule: control layers
+  are shape layers, never nulls) carrying Slider / Dropdown effects (brand colours as a Dropdown of named
+  colours, not Color Controls; see `aftereffects-bridge`, Templates). Every other
   expression reads `thisComp.layer("CONTROLLER").effect("Name")("Slider")`. Sliders cannot be clamped by
   script, so clamp in the expression: `Math.max(1, Math.min(16, Math.round(v)))`.
 - **Capacity layers + active slots**, never a changing layer count: build the maximum (here 16 x 8 = 128
@@ -29,6 +31,17 @@ Full worked recipe with the expressions: `references/spiral-flythrough.md`.
 (negative reverses). Everything periodic in `u` repeats exactly at the comp duration. Check with
 `prop.valueAtTime(0, false)` vs `valueAtTime(thisComp.duration, false)`: identical to the last digit.
 Phases: `(j + stagger * arm / arms) / perArm` keeps arms interleaved instead of lined up.
+
+**Turbulent Noise has no Cycle Evolution** (verified Dec 2026, AE 26). Loop it without changing its look:
+duplicate the effect right below itself as "B"; A's Evolution = `E0 + r * tt`, B's = `E0 + r * tt - r * L`
+(one loop earlier), and B's Effect Opacity (`ADBE Effect Built In Params` > `ADBE Effect Mask Opacity`) =
+`100 * tt / L`, with `tt = ((time % L) + L) % L`. At tt = 0 the result is A(E0), just before L it is B = A(E0)
+again, so frame L equals frame 0 and the motion stays continuous. A noise layer that copies another's
+evolution gets its own B with the same two expressions. Measured mix = (1 - w) A + w B to 5e-5. If A and B
+are independent fields the mid-loop contrast drops to 71 %: normalise after the mix with Levels
+(Individual Controls), Input Black/White = 0.5 -/+ 0.5 * sqrt((1-w)^2 + w^2). Measure the correlation
+first: a scale-493, complexity-1 Turbulent Noise 1000 degrees of evolution apart was still 0.99 correlated,
+so no normalisation was needed (normalising then only crushed the darks).
 
 ## Shuffle that never repeats
 `slot = (k * stride) % N` with `stride = 1 + shuffle` bumped until `gcd(stride, N) == 1` gives a different
