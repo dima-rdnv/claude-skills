@@ -35,8 +35,10 @@ Phases: `(j + stagger * arm / arms) / perArm` keeps arms interleaved instead of 
 **Turbulent Noise has no Cycle Evolution** (verified Dec 2026, AE 26). Loop it without changing its look:
 duplicate the effect right below itself as "B"; A's Evolution = `E0 + r * tt`, B's = `E0 + r * tt - r * L`
 (one loop earlier), and B's Effect Opacity (`ADBE Effect Built In Params` > `ADBE Effect Mask Opacity`) =
-`100 * tt / L`, with `tt = ((time % L) + L) % L`. At tt = 0 the result is A(E0), just before L it is B = A(E0)
-again, so frame L equals frame 0 and the motion stays continuous. A noise layer that copies another's
+`100 * w * w * (3 - 2 * w)` (smoothstep of `w = tt / L`), with `tt = ((time % L) + L) % L`. At tt = 0 the result
+is A(E0), at L it is B = A(E0) again, so frame L equals frame 0; smoothstep's zero slope at both ends also
+makes the speed match (B'(L) = A'(0)). A linear `100 * w` left a measured speed hitch at the seam: mean
+blurred frame step 2.0 just before the loop point vs 1.5 just after (the (B - A) / L drift term). A noise layer that copies another's
 evolution gets its own B with the same two expressions. Measured mix = (1 - w) A + w B to 5e-5. If A and B
 are independent fields the mid-loop contrast drops to 71 %: normalise after the mix with Levels
 (Individual Controls), Input Black/White = 0.5 -/+ 0.5 * sqrt((1-w)^2 + w^2). Measure the correlation
