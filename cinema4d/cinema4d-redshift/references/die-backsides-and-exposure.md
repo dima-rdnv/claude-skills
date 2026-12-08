@@ -27,6 +27,15 @@
   multi-patterning); leading nodes add EUV at 0.33 NA for a few critical layers; High-NA EUV is not in DRAM production.
   DUV is the safe beam for a DRAM die.
 
+## Matching the rig to another animation's timing
+- The user asked to match the exposure rig's keys to an older simplified beam (its profile grew over frames 0–120, its
+  material's Radiance fell 10 → 0 over 70–120). Done as: each scanner's keys (slit sweep, light step) scaled in time so
+  its first sweep ends at 120 (first key on the far side of the field = end of the sweep; DUV 236.5 → 120, EUV low NA
+  245 → 120, EUV high NA already 120); key times and both tangent times scaled together, keys moved first-to-last when
+  shrinking (last-to-first when stretching) so none passes a neighbour. Each beam got a Stacking-only copy of its
+  material (the originals were shared with the wafer shots) carrying a clone of the user's Radiance track, and each light
+  a clone of the same track on its intensity (`[11004]`, values × 100), so the die is not left lit after the beam goes.
+
 ## Trap: keep the node material reference alive
 - `g = mat.GetNodeMaterialReference().GetGraph(space)` in a loop, then `port.IsValid()` / `GetConnections` on its
   ports raised "ValueError: no target to copy for '<net.maxon.graph.interface.graphmodel>'". Keeping

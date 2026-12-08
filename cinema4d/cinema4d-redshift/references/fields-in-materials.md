@@ -66,10 +66,16 @@ Redshift has no node that samples a C4D field (the node templates hold only `ver
   views). A wired `rsuserdatascalar` into `old_max` is honoured.
 
 ## Recipe: two or three circular gradients breathing in and out, looping (verified 2027.0, 8 Dec 2026)
-- **Keying a node port from Python failed:** `mat.GetNimbusRef(space).GetDescID(port.GetPath())` gave a DescID that
-  `GetParameter` read as 0.0, that was not in `mat.GetDescription()`, and `c4d.CTrack(mat, did)` raised "the plugin
-  'c4d.CTrack' (ID 5350) is missing" (a `BaseException`, which `except Exception` does not catch).
-- So the sizes are **user-data sliders on the rendered object**, in a group ("Circular gradients": "Gradient 1–3
+- **Keying a node port from Python works, on the node's own BaseList2D, not on the material** (corrected 8 Dec 2026):
+  `CTrack(mat, did)` raised "the plugin 'c4d.CTrack' (ID 5350) is missing" (a `BaseException`), and the editor's port
+  keys are not in `mat.GetCTracks()`. They live in the material's "Nodes" branch (`mat.GetBranchInfo()`), on a
+  BaseList2D per node (type 300001078, named like the node, e.g. "RS Standard"), which exists only once the node was
+  shown in the editor. `nimbus = mat.GetNimbusRef(space)`; `host = nimbus.FindOrCreateCorrespondingBaseList(node.GetPath())`
+  creates it; `did = nimbus.GetDescID(port.GetPath())`; then `CTrack(host, did)` or a clone of an existing port track
+  (`tr.SetDescriptionID(host, did)`, `host.InsertTrackSorted(tr)`). Nodes cloned from one material share ids, so the
+  DescID matched across copies. Verified: a copied Radiance (emission weight) fade read 10 / 5 / 0 at frames 70 / 95 /
+  120 and rendered fading.
+- Before that was found, the sizes went to **user-data sliders on the rendered object** (still a good control surface), in a group ("Circular gradients": "Gradient 1–3
   size", real sliders 0–2, max 5), each keyed in the timeline and read by an `rsuserdatascalar` (`attribute` = the
   slider's name) wired into its Ramp's `old_max`. The Ramps (the user's plus copies with its knots and
   `inputmapping`) go into one Color Layer: base typed black, layers 1–3 wired, blend mode 2 (Add), mask = strength
