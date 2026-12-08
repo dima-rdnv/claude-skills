@@ -108,6 +108,12 @@ br.EnableElement(i, False)                                              # skip a
   8 Dec 2026): the `.b3d` is Team Render's transfer file; the frame's EXR was still the one from an earlier render, 25 min
   older, and the sequence flickered at exactly that frame (temporal second difference 0.14 against ~0.008 elsewhere).
   After a re-render, check every frame's mtime against the job's start, not just the count.
+- **A Team Render job that waits forever on one frame** (verified 2027.0, 8 Dec 2026): the AI job sat at progress 0.996
+  (240/241) for minutes with both clients idle; frame 142 was in no client's `job.log` lines and the server's own
+  Redshift log was quiet, so nobody had it. Find the frame by mtime (the one EXR older than the job's start), render it
+  alone with Commandline from a byte copy of the queued file (`-take <take> -frame N N -oimage <scratch>\<prefix>_`,
+  ~25 s with the load), check it against its neighbours, copy it in. The queue does not notice: the user stops it in
+  the Render Queue window (never `BR_STOP`), then `EnableElement(row, False)` and `BR_START` runs the rows behind it.
 - **Rendering an open scene whose edits are not saved:** the user prefers that the original be saved and queued (said
   8 Dec 2026). A copy (`clone = doc.GetClone(c4d.COPYFLAGS_NONE)`, `SetDocumentPath/Name`, `SaveDocument(clone, …)`
   next to the original so `tex/` resolves) left the open document's name and changed flag alone, but `$prj` then
