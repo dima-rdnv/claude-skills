@@ -350,6 +350,9 @@ res = c4d.documents.RenderDocument(doc, rd.GetDataInstance(), bmp, c4d.RENDERFLA
   depth 2, 640×360 → ~1.5 min per frame (a 960×540 frame with every clone emitting white took ~10 min).
 - MoGraph colour in a material: Color User Data node (`rsuserdatacolor`) with attribute `RSMGColor`
   reads the clone colour set by effectors (seen in a production clone material feeding a ramp).
+- A C4D field in a material (no RS field node): field → Vertex Map tag → `vertexattributelookup` → Ramp → opacity; a
+  ring that reveals then hides from one Cylinder Field (Radius + Inner Offset keyed), Ramp knots added with
+  `AddPort`, and the Cylinder Field's axial fade (0.5 at its caps): `references/fields-in-materials.md`.
 
 ## Volumes: RS Volume object and volume material (verified by Commandline renders, C4D 2027.0)
 - RS Volume = object type **1038655**. Its file (param 10000) is a Redshift file custom type; set the

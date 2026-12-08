@@ -44,6 +44,8 @@ if __name__ == "__main__":
         args = {"code": code}
         if len(sys.argv) > 3:
             args["timeout_seconds"] = float(sys.argv[3])
+        if len(sys.argv) > 4 and sys.argv[4] == "undo":
+            args["undo"] = True  # the script still calls add_undo_create / add_undo_change
         tool = "exec_python"
     elif len(sys.argv) > 2:
         a = sys.argv[2]

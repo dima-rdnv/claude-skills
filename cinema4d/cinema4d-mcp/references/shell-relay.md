@@ -10,7 +10,8 @@
   text content holding JSON `{"stdout": …, "warnings": [...]}`. Keep the code in a file and send it —
   a session whose own cinema4d tools disconnected kept working this way.
 - Helper: `python -I scripts/c4d_mcp_call.py ping`, `… list_documents`, `… TOOL '{"json": "args"}'`,
-  `… py script.py [timeout_s]` (sends the file as `exec_python`). It finds the newest installed C4D
+  `… py script.py [timeout_s] [undo]` (sends the file as `exec_python`; `undo` passes `"undo": true`, and the
+  script still calls `add_undo_create` / `add_undo_change` for each edit). It finds the newest installed C4D
   and that version's token (Windows paths).
 - **Write scripts that contain Windows paths with the file-writing tool, not a shell heredoc.** In the
   Bash tool, `"\\03 …"` inside a quoted heredoc arrived as `"\03 …"` (a Python octal escape, so
