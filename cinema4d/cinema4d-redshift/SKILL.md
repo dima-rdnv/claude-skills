@@ -352,7 +352,9 @@ res = c4d.documents.RenderDocument(doc, rd.GetDataInstance(), bmp, c4d.RENDERFLA
   reads the clone colour set by effectors (seen in a production clone material feeding a ramp).
 - A C4D field in a material (no RS field node): field → Vertex Map tag → `vertexattributelookup` → Ramp → opacity; a
   ring that reveals then hides from one Cylinder Field (Radius + Inner Offset keyed), Ramp knots added with
-  `AddPort`, and the Cylinder Field's axial fade (0.5 at its caps): `references/fields-in-materials.md`.
+  `AddPort`, the Cylinder Field's axial fade (0.5 at its caps), **faces hidden by opacity 0 still spending the
+  transparency trace depth** (stripes; raise Combined and Transparency), and a Cloner made editable whose per-clone
+  Flat projections Redshift read as UV 0: `references/fields-in-materials.md`.
 
 ## Volumes: RS Volume object and volume material (verified by Commandline renders, C4D 2027.0)
 - RS Volume = object type **1038655**. Its file (param 10000) is a Redshift file custom type; set the

@@ -48,9 +48,37 @@ Redshift has no node that samples a C4D field (the node templates hold only `ver
   and the last beams at the far corners going out: Redshift re-reads the vertex map every frame.
 - The shot's own take, old material against the new at a frame where the camera saw only band beams: mean
   difference 0.0004, p99 0.004, no pixel brighter. Multiplying the existing opacity keeps the look inside the band.
-- A mesh made from a Cloner had a Material tag per clone with its own Flat projection. Swapping every tag to a
-  copied material keeps those projections; one UVW tag on the mesh drops them. Both Ramps here used input source 2
-  (the AO one wired to AO); whether the colour Ramp's source reads UVs was not tested. The comparison above had the
-  old material on the same single UVW tag, so it says nothing about the projections.
 - Re-read the object's tags right before a bulk edit: the user removed all 442 Material and 232 selection tags
   between the inspection and the build, and the swap matched nothing.
+- The shot's own take was a weak check: at that frame the camera saw only band beams. The user's side view at an
+  early frame showed the faults below; render the user's own view (`bd.GetSceneCamera(doc)`, the editor camera's
+  matrix and focal) and **cut a test down to a few pieces (3×3 beams)** when a fault's cause is unclear: there the
+  reveal matched the original look exactly, which pointed away from the vertex map.
+
+## Trap: hidden geometry still uses up the transparency trace depth (verified 2027.0, 8 Dec 2026)
+- Opacity 0 does not take a face out of the trace: every face a camera ray crosses spends one step of the
+  Redshift videopost's transparency depth, capped by Combined (`[5003]` Combined, `[5004]` Transparency, Advanced
+  mode `[60000] = 1`; Combined stops at 63). At 8 / 16 a ray got through about four hidden 38 cm beams (two faces
+  each) and died, so the revealed disc behind 6–8 hidden rows showed only along the 2 cm gaps between them: thin
+  vertical **stripes**, the user's "stripes when looked from a side". 63 / 64 gave a solid cylinder and rendered in
+  4.4 s where 16 / 16 took ~13 s. Before the reveal every face was ~80 % opaque, so the block was solid within a few
+  faces and the low depth never showed: two other shots rendered identical at 8 / 16 and 63 / 64 (mean 0.0000 and
+  0.0004, none off by 0.05), EUV 0.6 s slower. When opacity hides geometry, raise both depths and check another shot.
+
+## Trap: a mesh made from a Cloner, its per-clone Flat projections and Redshift (verified 2027.0, 8 Dec 2026)
+- Made editable, the Cloner left one Material tag pair per clone, each restricted to the clone's polygon selection
+  with a Flat projection centred on it (442 tags, 221 selections). **Redshift gave UV (0, 0) to every clone but
+  one** (UVs rendered as emission: black everywhere but a single beam). So the material's Ramp, whose
+  `inputmapping` 1 reads UVs, sat at its first knot, a flat grey: that flat look was "the original" the user knew.
+  On the live Cloner the same tags do project per clone (C4D's `c4d.utils.GenerateUVW` on each tag, baked into one
+  UVW tag, matched the Cloner's render pixel for pixel), giving each beam a dark middle: a third look.
+- One UVW tag instead fed the Ramp the Extrude's own UVs: dark stripes down each face and purple caps.
+- **Matching the look:** the Ramp's `inputmapping` 0 (its plain `input`, 0 and unwired) reproduced the zero-UV look
+  (mean difference 0.0017 at 1000 px) with one tag and no UV work. Check what a material actually reads before
+  baking or restoring projections.
+- **442 Flat-projection tags plus a Vertex Map tag on one mesh crashed Redshift** in Commandline: "ASSERT FAILED
+  VtxFormat.cpp … Shader packed vertex attribute type not supported", reported as "Rendering failed: Out of memory",
+  even with a material that never read the map; it rendered once and then failed every time. Without the vertex map
+  the 442 tags rendered. So restoring such tags is no route for a field-driven material.
+- Commandline output names: `-oimage "$W\\${t}_${v}_"` lost its backslash again (files landed beside the folder as
+  `render2${t}_…`); `OUT=$(cygpath -w "$dir/${t}_${v}_")` worked.
