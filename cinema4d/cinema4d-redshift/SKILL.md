@@ -353,6 +353,9 @@ res = c4d.documents.RenderDocument(doc, rd.GetDataInstance(), bmp, c4d.RENDERFLA
   **Animated clone colours:** keep the cloner on Instance Mode Instance (Render / Multi-Instance kept the first
   frame's colours through a sequence) and hide clones by scaling, not switching them off (the colours shift onto
   the wrong clones): `cinema4d-mcp/references/mograph-pieces.md`.
+- Outer faces of stacked dies (thinned-silicon backside with backgrind arcs in the bump, TSV pads from a copied
+  pad cloner), fitting a scanner exposure rig to a die by scaling its parent null, and keeping the node material
+  reference alive while using its graph: `references/die-backsides-and-exposure.md`.
 - A C4D field in a material (no RS field node): field → Vertex Map tag → `vertexattributelookup` → Ramp → opacity; a
   ring that reveals then hides from one Cylinder Field (Radius + Inner Offset keyed), Ramp knots added with
   `AddPort`, the Cylinder Field's axial fade (0.5 at its caps), **faces hidden by opacity 0 still spending the
