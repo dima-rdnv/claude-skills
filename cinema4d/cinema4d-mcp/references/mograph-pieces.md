@@ -67,3 +67,28 @@ slider — offer time by piece count if that matters.
   `ResizeObject` + `SetPoint/SetPolygon` + `MSG_UPDATE` with `add_undo_change` first. Editing one
   prototype updates every Multi-Instance clone of it. Loops whose corners come in coincident pairs
   are zero-width unwelded seams, not holes — leave them.
+
+## Clones that grow out of each other from a centre: a Python Effector (verified C4D 2027.0 + Redshift, 8 Dec 2026)
+- The user's brief: dies of a wafer appear generation by generation from the centre, each new generation on top of
+  the previous one, sliding out to its own die while fading in, full at frame 160; then fading out from the centre,
+  staggered, gone at 240. C4D has no native piece for "start on your parent and slide out", so: a copy of the Grid
+  cloner (17 × 17, 40 cm pitch, Multi-Instance `[1025] = 2`) plus a **Python Effector** (`c4d.BaseObject(1025800)`,
+  `MSG_MENUPREPARE`, `[1102] = 1` Full Control, `[1104] = True` Time Dependent, code in `[c4d.OEPYTHON_STRING]`) with
+  its timing as user data ("Wafer growth": Wafer radius, Grow end, Fade-out start / end, Fade length, Fade curve).
+  The code is `scripts/c4d_wafer_growth_effector.py`.
+- In the effector: dies whose square lies fully inside the wafer radius are kept; generation = distance to the
+  centre die in pitches, rounded; parent = the nearest die one generation in. Each generation gets an equal slice of
+  0–Grow end: it appears on its parents and eases out (`smoothstep`) while its fade runs. Hidden clones get
+  `MODATA_FLAGS &= ~MOGENFLAG_CLONE_ON`, so they cost nothing at render (an opacity-0 clone still spends trace depth,
+  `cinema4d-redshift/references/fields-in-materials.md`). The fade goes out as `MODATA_COLOR`, and the material
+  multiplies its opacity by a Color User Data `RSMGColor` (default white). 185 of 289 dies on a 330 cm wafer,
+  9 generations; renders from above showed the growth and the staggered fade-out.
+- **`md.SetArray(id, arr, True)` changed nothing**: the third argument blends the new values by the effector's
+  field weights, which are 0 when its Fields list is empty. Pass `op[c4d.FIELDS].HasContent()` as Maxon's template
+  does.
+- **Debugging an effector from MCP:** its console output is not visible, so wrap `main` in a version that writes the
+  traceback, or the values it computed, to a file, run `ExecutePasses` on a document clone, and read the file.
+- `GeGetMoData(cloner)` after `ExecutePasses` on a clone reads the effectors' result (visible flags, colours): a
+  quick per-frame check before rendering.
+- With emission 10 a die looks bright from a few per cent opacity, so the effector writes
+  `opacity = (e^(k·a) − 1) / (e^k − 1)` (Fade curve k = 6) instead of the fade progress a.

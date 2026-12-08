@@ -138,6 +138,9 @@ Python, stop the queue in its window; (5) test frames go through `Commandline.ex
 - Split merged meshes into their loose pieces as MoGraph clones and drive them with fields (Fracture
   Explode Segments, shared Plain effector, `MSG_MENUPREPARE` on Python-made effectors) →
   `references/mograph-pieces.md`.
+- Clones that grow out of each other from a centre (a Python Effector: parents, generations, fades through
+  `RSMGColor`; `SetArray(..., True)` changes nothing with no fields) -> `references/mograph-pieces.md`,
+  `scripts/c4d_wafer_growth_effector.py`.
 - Builders that make a new file (New Project, refuse to overwrite, clean up on error, shared code via exec),
   viewport clipping for z-fighting thin offsets, user-data controls with a Python-tag driver (and the DESC_MAX
   clamp trap), Python Generator with a sampled FieldList → `references/scene-builders.md`.
