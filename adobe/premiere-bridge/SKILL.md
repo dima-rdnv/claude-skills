@@ -3,7 +3,7 @@ name: premiere-bridge
 description: Driving Adobe Premiere Pro from Claude without an MCP server, through a file-based ExtendScript bridge (a self-signed CEP panel that runs .jsx files dropped into an inbox folder and writes JSON results). Covers installing and signing the panel, sending scripts safely, inspecting projects/sequences/clips/bins, exporting preview frames, relinking media (e.g. to transcoded .mp4) with before/after verification, transcoding settings that keep Premiere's picture identical, and verified traps. Use whenever a task touches Premiere Pro / .prproj projects.
 ---
 
-# Premiere Pro via the file bridge (verified Premiere 2026 / 26.5.2, Windows, CEP 12.0.1)
+# Premiere Pro via the file bridge (verified Premiere 2026 / 26.5.2 and 2027 / 27.0.0, Windows, CEP 12.0.1)
 
 There is no Premiere MCP server here. `panel/` is a CEP extension ("Claude Bridge"): while it is
 open, `index.html` calls `ClaudeBridge.tick()` in `host.jsx` about once a second. Each tick takes
@@ -47,9 +47,10 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
 - `err.line` is the line in the script file. `JSON` exists in Premiere 26.5's ExtendScript.
 - DOM objects stringify as `"<Project>"`, `"<Sequence>"`: copy the fields you need into plain objects.
 - The regex literal `/\\/g` is a **SyntaxError** in ExtendScript; use `s.split("\\").join(...)` or
-  `new RegExp("\\\\", "g")`. ExtendScript is ES3: a reserved word as an object key (`{ in: … }`)
-  is a SyntaxError too ("Illegal use of reserved word"). Backslash paths written through sed/heredocs get mangled easily
-  (`"y:\bbc"` is a backspace): build them with `String.fromCharCode(92)` or `File.fsName`.
+  `new RegExp("\\\\", "g")`. ExtendScript is ES3: a reserved word as an object key (`{ in: … }`,
+  `{ export: … }`) is a SyntaxError too ("Illegal use of reserved word"); the whole script then fails
+  before any of it runs. Backslash paths written through sed/heredocs get mangled easily
+  (`"x:\backup"` holds a backspace): build them with `String.fromCharCode(92)` or `File.fsName`.
 - After only read-only scripts (plus `enableQE`, `exportFramePNG`, `openSequence`,
   `setPlayerPosition`) the title bar showed the project as modified (`*`); which call does it is
   unverified. Tell the user rather than letting them wonder about unsaved edits.
@@ -99,6 +100,36 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
   refuses folders with an unsafe segment.
 - Look at frames with Pillow (`uv run --with pillow python -I …`): before|after side by side plus a 1:1
   centre crop shows both framing and fine detail.
+- **One frame at full precision** (HDR, or more than 8 bits): `seq.setInPoint(sec)`,
+  `seq.setOutPoint(sec + frameDuration)`, `seq.exportAsMediaDirect(fsPath, presetFsPath, 1)` (1 = in to
+  out) returns `"No Error"` synchronously, about 0.2 s for a 1080p ProRes 4444 XQ frame. System presets
+  live in `<install>/MediaIO/systempresets/3F3F3F3F_4D6F6F56/` (`Apple ProRes 4444 XQ.epr`, `… PQ.epr`,
+  `… HLG.epr`). Read a PQ file with ffmpeg `scale=in_color_matrix=bt2020:in_range=tv:out_range=pc:
+  flags=accurate_rnd+full_chroma_int,format=rgb48le`; a PQ chart came back within 0.004 of PQ code. *(27.0.0)*
+
+## Throwaway projects, effects and colour by script (verified 27.0.0)
+- `app.newProject(fsPath)` creates and opens a project **beside** the user's (`app.projects` 2) and makes
+  it active; the user's stays open. Close it by name: `app.projects[i].closeDocument(1, 0)` (save, no
+  prompt); the user's becomes active again. Check `app.project.name` at the top of every editing script.
+- `proj.importFiles(fsPaths, true, proj.rootItem, false)`; `proj.createNewSequenceFromClips(name,
+  items, bin)` lays them end to end (stills 5 s each, sequence at their size) and returns the Sequence.
+- Add an effect through QE: `app.enableQE()`, `qe.project.getVideoEffectByName("Lumetri Color")`,
+  `qe.project.getActiveSequence().getVideoTrackAt(0).getItemAt(i).addVideoEffect(e)`; QE lists a
+  trailing `Empty` item, so check `String(item.type) === "Clip"`. Set its values through the DOM
+  (`clip.components[c].matchName === "AE.ADBE Lumetri"`, `properties[i].setValue(v, true)`): an export
+  straight after renders them. Lumetri's rows in 27.0 by index: High Dynamic Range 1, Temperature 14,
+  Tint 15, Saturation 16, Exposure 19, Contrast 20, Highlights 21, Shadows 22, Whites 23, Blacks 24,
+  "Legacy Tone And Saturation" 121 (off). Many rows have blank names: go by index.
+- Colour management: `seq.getSettings()` has `workingColorSpace`, `workingColorSpaceList` (Rec. 709,
+  Rec. 2100 HLG, Rec. 2100 PQ, ACEScct), `maximumBitDepth`, `maximumRenderQuality`,
+  `compositeLinearColor`, `autoToneMapEnabled`; assign `s.workingColorSpace = s.workingColorSpaceList[k]`
+  and `seq.setSettings(s)`.
+- A media item's `getColorSpace()`, `getOriginalColorSpace()`, `setOverrideColorSpace(cs)`,
+  `isValidOverrideColorSpace(cs)` take ColorSpace **objects** (a name string throws "Illegal Parameter
+  type"); only the four working-space objects passed, a hand-built one (H.273 codes) was refused. An
+  OpenEXR came in as Rec. 709 (display), not linear, with no linear override on offer: for HDR test
+  media write PQ code values into a 16-bit TIFF and override it to Rec. 2100 PQ.
+- `item.reflect.methods` lists a host object's methods (`for…in` shows none).
 
 ## Relinking media (verified on a 249-item, 17-sequence project)
 - Work on a copy: `app.project.saveAs(fsPath)` saves the open state to the new file **and switches
