@@ -350,6 +350,9 @@ res = c4d.documents.RenderDocument(doc, rd.GetDataInstance(), bmp, c4d.RENDERFLA
   depth 2, 640×360 → ~1.5 min per frame (a 960×540 frame with every clone emitting white took ~10 min).
 - MoGraph colour in a material: Color User Data node (`rsuserdatacolor`) with attribute `RSMGColor`
   reads the clone colour set by effectors (seen in a production clone material feeding a ramp).
+  **Animated clone colours:** keep the cloner on Instance Mode Instance (Render / Multi-Instance kept the first
+  frame's colours through a sequence) and hide clones by scaling, not switching them off (the colours shift onto
+  the wrong clones): `cinema4d-mcp/references/mograph-pieces.md`.
 - A C4D field in a material (no RS field node): field → Vertex Map tag → `vertexattributelookup` → Ramp → opacity; a
   ring that reveals then hides from one Cylinder Field (Radius + Inner Offset keyed), Ramp knots added with
   `AddPort`, the Cylinder Field's axial fade (0.5 at its caps), **faces hidden by opacity 0 still spending the

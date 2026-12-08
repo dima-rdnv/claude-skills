@@ -76,13 +76,23 @@ slider — offer time by piece count if that matters.
   `MSG_MENUPREPARE`, `[1102] = 1` Full Control, `[1104] = True` Time Dependent, code in `[c4d.OEPYTHON_STRING]`) with
   its timing as user data ("Wafer growth": Wafer radius, Grow end, Fade-out start / end, Fade length, Fade curve).
   The code is `scripts/c4d_wafer_growth_effector.py`.
-- In the effector: dies whose square lies fully inside the wafer radius are kept; generation = distance to the
-  centre die in pitches, rounded; parent = the nearest die one generation in. Each generation gets an equal slice of
-  0–Grow end: it appears on its parents and eases out (`smoothstep`) while its fade runs. Hidden clones get
-  `MODATA_FLAGS &= ~MOGENFLAG_CLONE_ON`, so they cost nothing at render (an opacity-0 clone still spends trace depth,
-  `cinema4d-redshift/references/fields-in-materials.md`). The fade goes out as `MODATA_COLOR`, and the material
-  multiplies its opacity by a Color User Data `RSMGColor` (default white). 185 of 289 dies on a 330 cm wafer,
-  9 generations; renders from above showed the growth and the staggered fade-out.
+- In the effector: dies whose square lies fully inside the wafer radius are kept; parent = the nearest die one ring
+  in. **Ring shape**: Round = distance to the centre die in pitches, rounded (a disc grows, but a die sitting
+  diagonally inward belongs to the next ring); Square = the larger of the two grid offsets (every die touches the ring
+  inside it: closed square rings, cut by the wafer's edge). Each ring gets an equal slice of 0–Grow end: it appears on
+  its parents and eases out (`smoothstep`) while it fades in; the fade-out gives each ring its own slice of the
+  fade-out window (Fade length 0). The fade goes out as `MODATA_COLOR`, and the material multiplies its opacity by a
+  Color User Data `RSMGColor` (default white). 185 of 289 dies on a 330 cm wafer, 9 round or 8 square rings.
+- **Hide clones by scaling them (1/1000) with colour 0, not by clearing `MOGENFLAG_CLONE_ON`**: Redshift reads
+  `RSMGColor` by clone index while switched-off clones drop out of the instance list, so every colour after a hidden
+  clone lands on the wrong die. The user saw it as gaps, and a far top view showed rows going dark even at the frame
+  where every die was opaque.
+- **Instance Mode must be Instance (`[1025] = 0`) when an effector animates the clone colour**: with Render Instance
+  or Multi-Instance, Commandline kept the first rendered frame's colours for the rest of a sequence (frames 100 and 160
+  rendered alike; a run from frame 0 stayed black), while frame 160 rendered alone was right. A changing clone count
+  (clones switched off) forces a fresh export, which is why the first version animated at all.
+- **Judge a clone layout from far above on a long lens** (60,000 cm up, 900 mm): from 9,000 cm the 33 m beams streaked
+  into a pinwheel and hid both faults above.
 - **`md.SetArray(id, arr, True)` changed nothing**: the third argument blends the new values by the effector's
   field weights, which are 0 when its Fields list is empty. Pass `op[c4d.FIELDS].HasContent()` as Maxon's template
   does.
@@ -91,4 +101,4 @@ slider — offer time by piece count if that matters.
 - `GeGetMoData(cloner)` after `ExecutePasses` on a clone reads the effectors' result (visible flags, colours): a
   quick per-frame check before rendering.
 - With emission 10 a die looks bright from a few per cent opacity, so the effector writes
-  `opacity = (e^(k·a) − 1) / (e^k − 1)` (Fade curve k = 6) instead of the fade progress a.
+  `opacity = (e^(k·a) − 1) / (e^k − 1)` (Fade curve k = 3; 6 left a sliding ring nearly invisible) instead of the fade progress a.

@@ -1,9 +1,12 @@
 """AI Wafer Growth (Python Effector, Full Control).
-Dies of a wafer grow from the centre one generation at a time: each generation appears on its parents (the nearest dies
-one ring in), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. From 'Fade-out start' the
-generations fade out in turn from the centre, each over 'Fade length', the last one gone at 'Fade-out end'.
+The wafer's dies grow from the centre one ring at a time: each ring appears on its parents (the nearest dies of the ring
+inside it), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. From 'Fade-out start' the rings
+fade out in turn from the centre, the last one gone at 'Fade-out end'.
+Ring shape: Square = every die touching the ring inside it (closed rings, no gaps; the wafer's edge cuts the outer
+ones), Round = rings of distance from the centre die. Dies not fully inside 'Wafer radius' are hidden (scaled to nothing).
 The fade is written as the clone colour; the material multiplies its opacity by it (Color User Data 'RSMGColor').
-Generations are rings of distance from the centre die, in die pitches. Dies not fully inside 'Wafer radius' are hidden."""
+Keep the cloner's Instance Mode on Instance: with Render Instance or Multi-Instance, Redshift kept the first frame's
+clone colours through a rendered sequence."""
 import c4d
 import math
 from c4d.modules import mograph as mo
@@ -30,8 +33,8 @@ def curve(a, k):
     return (math.exp(k * a) - 1.0) / (math.exp(k) - 1.0)
 
 
-def layout(pos, radius):
-    key = (len(pos), round(radius, 3), tuple(round(v, 2) for p in (pos[0], pos[-1]) for v in (p.x, p.y, p.z)))
+def layout(pos, radius, shape):
+    key = (len(pos), round(radius, 3), shape, tuple(round(v, 2) for p in (pos[0], pos[-1]) for v in (p.x, p.y, p.z)))
     hit = _layouts.get(op.GetGUID())
     if hit and hit[0] == key:
         return hit[1]
@@ -39,12 +42,17 @@ def layout(pos, radius):
     centre = sum(pos, c4d.Vector()) / n
     pitch = min((pos[i] - pos[0]).GetLength() for i in range(1, n)) if n > 1 else 1.0
     half = pitch * 0.475                       # half a die (38 of a 40 cm pitch)
-    inside, dist = [], []
+    gen, dist = [], []
     for p in pos:
         dx, dy = abs(p.x - centre.x), abs(p.y - centre.y)
-        dist.append(math.hypot(dx, dy))
-        inside.append(math.hypot(dx + half, dy + half) <= radius)
-    gen = [int(round(d / pitch)) if ok else -1 for d, ok in zip(dist, inside)]
+        d = math.hypot(dx, dy)
+        dist.append(d)
+        if math.hypot(dx + half, dy + half) > radius:
+            gen.append(-1)
+        elif shape == 0:
+            gen.append(int(round(max(dx, dy) / pitch)))
+        else:
+            gen.append(int(round(d / pitch)))
     g0 = min((g for g in gen if g >= 0), default=0)
     gen = [g - g0 if g >= 0 else -1 for g in gen]
     parent = [-1] * n
@@ -73,14 +81,16 @@ def main():
     carr = md.GetArray(c4d.MODATA_COLOR)
     farr = md.GetArray(c4d.MODATA_FLAGS)
     pos = [m.off for m in marr]
-    gen, parent, last = layout(pos, control("Wafer radius", 330.0))
+    gen, parent, last = layout(pos, control("Wafer radius", 330.0), int(control("Ring shape", 1)))
     t = doc.GetTime().Get() * doc.GetFps()
     grow_end = control("Grow end", 160.0)
     out_start = control("Fade-out start", 160.0)
     out_end = control("Fade-out end", 240.0)
-    fade = max(1.0, control("Fade length", 40.0))
-    k = control("Fade curve", 6.0)
-    step = grow_end / (last + 1)
+    k = control("Fade curve", 3.0)
+    step = grow_end / (last + 1)                       # one ring's slot while growing
+    slot = (out_end - out_start) / (last + 1)          # one ring's slot while fading out
+    fade = control("Fade length", 0.0)
+    fade = slot if fade <= 0.0 else fade               # 0: one ring at a time
     stagger = max(0.0, (out_end - out_start - fade) / max(last, 1))
     for i in range(cnt):
         g = gen[i]
@@ -96,10 +106,12 @@ def main():
             a = u * (1.0 - smooth(v))
         o = curve(a, k)
         carr[i] = c4d.Vector(o, o, o)
-        if visible and o > 0.0:
-            farr[i] |= c4d.MOGENFLAG_CLONE_ON
-        else:
-            farr[i] &= ~c4d.MOGENFLAG_CLONE_ON
+        if not (visible and o > 0.0):
+            # scaled to 1/1000, not switched off: Redshift reads RSMGColor by clone index, and switching clones
+            # off packs the instances, so the colours land on the wrong dies
+            m = marr[i]
+            marr[i] = c4d.Matrix(m.off, m.v1 * 1e-3, m.v2 * 1e-3, m.v3 * 1e-3)
+        farr[i] |= c4d.MOGENFLAG_CLONE_ON
     blend = op[c4d.FIELDS].HasContent()      # True would blend by field weights, which are 0 with no fields
     md.SetArray(c4d.MODATA_MATRIX, marr, blend)
     md.SetArray(c4d.MODATA_COLOR, carr, blend)
