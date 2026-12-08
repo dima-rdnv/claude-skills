@@ -355,8 +355,9 @@ res = c4d.documents.RenderDocument(doc, rd.GetDataInstance(), bmp, c4d.RENDERFLA
   `AddPort`, the Cylinder Field's axial fade (0.5 at its caps), **faces hidden by opacity 0 still spending the
   transparency trace depth** (stripes; raise Combined and Transparency), a Cloner made editable whose per-clone
   Flat projections Redshift read as UV 0, **one circular gradient over a whole group** (one Flat tag along the
-  pieces + Ramp `inputmapping` 4, size = `old_max`) and several of them breathing in a loop from keyed user data
-  (node ports can't be keyed from Python): `references/fields-in-materials.md`.
+  pieces + Ramp `inputmapping` 4, size = `old_max`), a **soft ring radiating from the centre** (two gradients, the
+  second inverted on Color Layer Multiply, soft edges slid by keyed user-data progress; node ports can't be keyed from
+  Python) and `Connect` not replacing an existing wire: `references/fields-in-materials.md`.
 
 ## Volumes: RS Volume object and volume material (verified by Commandline renders, C4D 2027.0)
 - RS Volume = object type **1038655**. Its file (param 10000) is a Redshift file custom type; set the

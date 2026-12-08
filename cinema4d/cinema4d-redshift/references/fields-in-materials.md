@@ -79,6 +79,34 @@ Redshift has no node that samples a C4D field (the node templates hold only `ver
   keys alternating small/large every half period from one period before frame 0 to one after the loop end: frame 240
   read the same sizes as frame 0. `CCurve.AddKey` makes zero-length tangents (linear); call
   `curve.SetKeyDefault(doc, res["nidx"])` right after it, before `SetValue`, for eased keys.
+- The user then wanted a ring, not breathing (next section). Breathing discs summed with Add read as one disc.
+
+## Recipe: a soft ring radiating from the centre, from two circular gradients (verified 2027.0, 8 Dec 2026)
+- The user's spec: gradient 1 reveals, totally black at frame 0 to totally white at 100; gradient 2 goes on top in
+  **Multiply**, totally white at 60 to totally black at 160; "a lot of falloff, so transitions would be smooth".
+- **The radial input (`inputmapping` 4) is 1 at the projection square's edge midpoints and ~1.41 at its corners, and
+  the Ramp clamps it to 1 before the old range**, so the corners behave like the edges and a growing circle squares off
+  at the end (a size where white reached 0.77 still left the corners lit). **Widen the Flat tag by √2**
+  (`TEXTURETAG_SIZE` × 1.4142): the corners land on 1 and the circle stays round to them.
+- **Scaling a gradient (`old_max` only) cannot give a soft edge that ends exactly white**: with knots white at 0 and
+  black at 0.751 the size had to reach ~12, and the edge crossed the block in the first ~15 % of the move. A firm edge
+  (white to 0.55, black at 0.751, size 0 → 1.85) worked but the user asked for softness.
+- **Slide the soft edge instead:** old range = [front − softness, front], front = progress × (1 + softness), so
+  progress 0 is exactly black (or white, inverted) and 1 exactly white, whatever the softness. Nodes: a shared
+  `rsuserdatascalar` "Softness" → `rsmathadd` (input2 typed 1) = 1 + softness; per gradient its progress slider →
+  `rsmathmul` (× that) → the Ramp's `old_max` and → `rsmathsub` (− softness) → `old_min`. Gradient 2's knots are
+  inverted (black inside). Color Layer: base black, layer 1 = gradient 1 Normal, layer 2 = gradient 2 **blend mode 4
+  (Multiply)**, masks 1, then `opacity_color`. Frames 0 and 160 rendered mean 0.0000.
+- Color Layer `layerN_blend_mode` (the user's screenshot of the menu): 0 Normal, 1 Average, 2 Add, 3 Subtract,
+  4 Multiply, 5 Difference, 6 Lighten, 7 Darken, 8 Screen, 9 Hardlight, 10 Softlight, 11 Burn, 12 Dodge, 13 Overlay,
+  14 Exclusion, 15 Divide.
+- **Emission 10 through stacked beams looks white from ~4 % opacity**, so a linear ramp's softness showed as a thin
+  rim. Exponential knots spread it visibly: reveal 1 / 0.2 / 0.05 / 0.015 / 0.004 / 0 at 0 / 0.2 / 0.4 / 0.6 / 0.8 / 1,
+  the hide ramp mirrored. Even so, with softness 1 the ring is visible about frames 95–135 of the 60–160 hide.
+- **`port.Connect(inport)` does not replace a wire already in `inport`**: the Ramp's `old_max` kept its old wire from
+  the slider and the new Multiply never arrived (the block glowed evenly from frame 0). `inport.RemoveConnections(
+  maxon.PORT_DIR.INPUT, maxon.Wires.All())` first. Renamed user data keeps its tracks (same DescID), but the track
+  keeps its old name until `track.SetName()`.
 
 ## Trap: hidden geometry still uses up the transparency trace depth (verified 2027.0, 8 Dec 2026)
 - Opacity 0 does not take a face out of the trace: every face a camera ray crosses spends one step of the
