@@ -55,6 +55,31 @@ Redshift has no node that samples a C4D field (the node templates hold only `ver
   matrix and focal) and **cut a test down to a few pieces (3×3 beams)** when a fault's cause is unclear: there the
   reveal matched the original look exactly, which pointed away from the vertex map.
 
+## The user's trick: one circular gradient over a whole group of pieces (verified 2027.0, 8 Dec 2026)
+- On a mesh made from a Cloner (vertical 38 cm beams), **one Material tag with Flat projection, no restriction,
+  projecting along the beams' length** (the tag's Z = the object's Z = the beams), gives every beam its place in the
+  group's footprint as UV: the whole block shares one UV square seen from above.
+- A Ramp with **`inputmapping` 4 reads that as a circular gradient** from the UV centre (0.5, 0.5): knots white at
+  0, black at 0.751, wired straight into `opacity_color` with emission only (weight 10) = the soft glowing cylinder
+  the user wanted. Other `inputmapping` values seen: 0 = the plain `input` port, 1 = UVs as projected.
+- **Its size is `old_max`**: 0.3 / 0.9 / 1.5 gave a small disc, a wider one and the whole block (Commandline top
+  views). A wired `rsuserdatascalar` into `old_max` is honoured.
+
+## Recipe: two or three circular gradients breathing in and out, looping (verified 2027.0, 8 Dec 2026)
+- **Keying a node port from Python failed:** `mat.GetNimbusRef(space).GetDescID(port.GetPath())` gave a DescID that
+  `GetParameter` read as 0.0, that was not in `mat.GetDescription()`, and `c4d.CTrack(mat, did)` raised "the plugin
+  'c4d.CTrack' (ID 5350) is missing" (a `BaseException`, which `except Exception` does not catch).
+- So the sizes are **user-data sliders on the rendered object**, in a group ("Circular gradients": "Gradient 1–3
+  size", real sliders 0–2, max 5), each keyed in the timeline and read by an `rsuserdatascalar` (`attribute` = the
+  slider's name) wired into its Ramp's `old_max`. The Ramps (the user's plus copies with its knots and
+  `inputmapping`) go into one Color Layer: base typed black, layers 1–3 wired, blend mode 2 (Add), mask = strength
+  (0.70 / 0.50 / 0.45), checkbox = on/off, then `opacity_color`. Wired Ramps in Add mode behaved (no flat glow,
+  unlike wired constants).
+- **Seamless loop:** periods that divide the loop (240, 120, 80 frames at 30 fps) with staggered phases (0, 40, 20),
+  keys alternating small/large every half period from one period before frame 0 to one after the loop end: frame 240
+  read the same sizes as frame 0. `CCurve.AddKey` makes zero-length tangents (linear); call
+  `curve.SetKeyDefault(doc, res["nidx"])` right after it, before `SetValue`, for eased keys.
+
 ## Trap: hidden geometry still uses up the transparency trace depth (verified 2027.0, 8 Dec 2026)
 - Opacity 0 does not take a face out of the trace: every face a camera ray crosses spends one step of the
   Redshift videopost's transparency depth, capped by Combined (`[5003]` Combined, `[5004]` Transparency, Advanced
