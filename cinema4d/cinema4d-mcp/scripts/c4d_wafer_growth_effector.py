@@ -3,7 +3,9 @@ The wafer's dies grow from the centre one ring at a time: each ring appears on i
 inside it), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. 'Growth curve' is how many
 times longer the first ring takes than the last (1 = even, 4 = slow and gentle first, fast later). 'Start size' is the
 die's footprint when it appears (scaled in the clone's X and Y, the floor plane; Z, the beam, keeps its length); it grows
-to full size as the die lands. Clones scale about their own centre, so the beam's profile must sit on the clone's origin. From 'Fade-out start' the rings
+to full size as the die lands. Clones scale about their own centre, so the beam's profile must sit on the clone's origin.
+'Start height' raises a die along its beam when it appears and settles it to the level as it lands, so its caps are
+never coplanar with its parent's (coplanar caps flickered). From 'Fade-out start' the rings
 fade out in turn from the centre, the last one gone at 'Fade-out end'.
 Ring shape: Square = every die touching the ring inside it (closed rings, no gaps; the wafer's edge cuts the outer
 ones), Round = rings of distance from the centre die. Dies not fully inside 'Wafer radius' are hidden (scaled to nothing).
@@ -91,6 +93,7 @@ def main():
     out_end = control("Fade-out end", 240.0)
     k = control("Fade curve", 3.0)
     start_size = control("Start size", 0.7)            # footprint of a die when it appears, grows to 1 on arrival
+    start_height = control("Start height", 300.0)      # how far above its level a die appears (along the beam)
     n = last + 1
     ratio = control("Growth curve", 4.0)               # first ring's slot / last ring's slot; 1 = even
     if abs(ratio - 1.0) < 1e-4 or n < 2:
@@ -112,6 +115,9 @@ def main():
             u = smooth((t - starts[g]) / slots[g])
             if parent[i] >= 0:
                 marr[i].off = pos[parent[i]] + (pos[i] - pos[parent[i]]) * u
+            if start_height != 0.0:                         # start raised along the beam, settle to the level:
+                lift = start_height * (1.0 - u)             # never coplanar with the parent's caps (they flickered)
+                marr[i].off = marr[i].off + marr[i].v3.GetNormalized() * lift
             size = start_size + (1.0 - start_size) * u      # the footprint grows as the die slides in
             if size != 1.0:
                 m = marr[i]

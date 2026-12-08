@@ -104,6 +104,15 @@ br.EnableElement(i, False)                                              # skip a
 - An `exec_python` that loads several heavy files into the queue hits the MCP adapter's 30 s dispatch timeout, but the handler keeps
   running and finishes (holding C4D's main thread for minutes) — never resend it; read the queue afterwards.
 - Single-frame jobs write `name.exr` without a frame number; a frame range writes `name.####.exr`.
+- **A `<scene>_NNNN.b3d` left in a Team Render output folder marks a frame that never got its EXR** (verified 2027.0,
+  8 Dec 2026): the `.b3d` is Team Render's transfer file; the frame's EXR was still the one from an earlier render, 25 min
+  older, and the sequence flickered at exactly that frame (temporal second difference 0.14 against ~0.008 elsewhere).
+  After a re-render, check every frame's mtime against the job's start, not just the count.
+- **Rendering an open scene whose edits are not saved:** the user prefers that the original be saved and queued (said
+  8 Dec 2026). A copy (`clone = doc.GetClone(c4d.COPYFLAGS_NONE)`, `SetDocumentPath/Name`, `SaveDocument(clone, …)`
+  next to the original so `tex/` resolves) left the open document's name and changed flag alone, but `$prj` then
+  resolves to the copy's name: write the original's resolved name (spaces as underscores) into the copy's output path,
+  and Team Render's `.b3d` transfer files still carry the copy's name.
 - **Team Render tails (2027, Nov 2026):** a slow client (~22 s/frame vs 1–3 s locally) took the last frames of jobs and held them
   7 min and 50+ min; the queue waits for them before the next job. For deadline renders switch `SetUseNet` off or render locally
   with Commandline; switching waiting rows off with `EnableElement(i, False)` while the queue renders was safe.

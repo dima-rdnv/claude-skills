@@ -101,6 +101,10 @@ slider — offer time by piece count if that matters.
   Extrude, so it would have drifted while growing: zero the profile's offset and move the cloner by the same world
   vector (`cloner.Mg.MulV(extrude.Ml.MulV(rect.Ml.off))`). Checked by the centres of the full-size dies at one frame,
   identical before and after (bounds that include clones scaled to 1/1000 are useless: their offset shrinks too).
+- **Start height** ("the new copies start high and end on the level"): a die born on its parent sat with its caps
+  coplanar with the parent's while both were half transparent, and the render flickered there. The effector lifts
+  each new die along its clone's v3 (the beam) by Start height · (1 − u), u the slide's eased progress, so it
+  appears 300 cm up and lands on the level; caps are never coplanar. A test render of frames 100–104 came out clean.
 - A test take must hang under the take that shows the object: the user's Main take had started hiding the AI group, so
   scratch takes under Main rendered black; under the "AI" take they showed it.
 - **Rebuilding user-data controls keeps every value the user set.** A migration that reset values equal to an old
