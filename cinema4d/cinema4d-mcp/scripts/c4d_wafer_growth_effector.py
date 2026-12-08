@@ -1,7 +1,9 @@
 """AI Wafer Growth (Python Effector, Full Control).
 The wafer's dies grow from the centre one ring at a time: each ring appears on its parents (the nearest dies of the ring
 inside it), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. 'Growth curve' is how many
-times longer the first ring takes than the last (1 = even, 4 = slow and gentle first, fast later). From 'Fade-out start' the rings
+times longer the first ring takes than the last (1 = even, 4 = slow and gentle first, fast later). 'Start size' is the
+die's footprint when it appears (scaled in the clone's X and Y, the floor plane; Z, the beam, keeps its length); it grows
+to full size as the die lands. Clones scale about their own centre, so the beam's profile must sit on the clone's origin. From 'Fade-out start' the rings
 fade out in turn from the centre, the last one gone at 'Fade-out end'.
 Ring shape: Square = every die touching the ring inside it (closed rings, no gaps; the wafer's edge cuts the outer
 ones), Round = rings of distance from the centre die. Dies not fully inside 'Wafer radius' are hidden (scaled to nothing).
@@ -88,6 +90,7 @@ def main():
     out_start = control("Fade-out start", 160.0)
     out_end = control("Fade-out end", 240.0)
     k = control("Fade curve", 3.0)
+    start_size = control("Start size", 0.7)            # footprint of a die when it appears, grows to 1 on arrival
     n = last + 1
     ratio = control("Growth curve", 4.0)               # first ring's slot / last ring's slot; 1 = even
     if abs(ratio - 1.0) < 1e-4 or n < 2:
@@ -109,6 +112,10 @@ def main():
             u = smooth((t - starts[g]) / slots[g])
             if parent[i] >= 0:
                 marr[i].off = pos[parent[i]] + (pos[i] - pos[parent[i]]) * u
+            size = start_size + (1.0 - start_size) * u      # the footprint grows as the die slides in
+            if size != 1.0:
+                m = marr[i]
+                marr[i] = c4d.Matrix(m.off, m.v1 * size, m.v2 * size, m.v3)
             v = (t - (out_start + g * stagger)) / fade
             if v >= 1.0:
                 visible = False

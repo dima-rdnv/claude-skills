@@ -95,6 +95,14 @@ slider — offer time by piece count if that matters.
   r^g with r = (1 / curve)^(1 / (n − 1)) and first = Grow end · (1 − r) / (1 − r^n), so the control reads as "the first
   ring takes this many times longer than the last" (1 = even; 4 gave 32 → 8 frames over 9 rings ending at 160) and
   the last ring still lands on Grow end. Each ring's slide and fade-in run over its own slot.
+- **Start size** (a die "grows a bit in the floor plane while it animates to its position"): the effector scales the
+  clone matrix's v1 and v2 (the cloner's floor plane; v3, the beam, keeps its length) from Start size to 1 with the
+  slide's progress. A clone scales about its own origin, and the beam's profile Rectangle sat 82.5 cm off it inside the
+  Extrude, so it would have drifted while growing: zero the profile's offset and move the cloner by the same world
+  vector (`cloner.Mg.MulV(extrude.Ml.MulV(rect.Ml.off))`). Checked by the centres of the full-size dies at one frame,
+  identical before and after (bounds that include clones scaled to 1/1000 are useless: their offset shrinks too).
+- A test take must hang under the take that shows the object: the user's Main take had started hiding the AI group, so
+  scratch takes under Main rendered black; under the "AI" take they showed it.
 - **Rebuilding user-data controls keeps every value the user set.** A migration that reset values equal to an old
   default overwrote a Fade curve the user had deliberately set back to that value. Migrate once, then never again.
 - **Judge a clone layout from far above on a long lens** (60,000 cm up, 900 mm): from 9,000 cm the 33 m beams streaked
