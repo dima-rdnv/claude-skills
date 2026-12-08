@@ -1,6 +1,7 @@
 """AI Wafer Growth (Python Effector, Full Control).
 The wafer's dies grow from the centre one ring at a time: each ring appears on its parents (the nearest dies of the ring
-inside it), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. From 'Fade-out start' the rings
+inside it), eases out to its own dies and fades in, so the wafer is full at 'Grow end'. 'Growth curve' is how many
+times longer the first ring takes than the last (1 = even, 4 = slow and gentle first, fast later). From 'Fade-out start' the rings
 fade out in turn from the centre, the last one gone at 'Fade-out end'.
 Ring shape: Square = every die touching the ring inside it (closed rings, no gaps; the wafer's edge cuts the outer
 ones), Round = rings of distance from the centre die. Dies not fully inside 'Wafer radius' are hidden (scaled to nothing).
@@ -87,17 +88,25 @@ def main():
     out_start = control("Fade-out start", 160.0)
     out_end = control("Fade-out end", 240.0)
     k = control("Fade curve", 3.0)
-    step = grow_end / (last + 1)                       # one ring's slot while growing
+    n = last + 1
+    ratio = control("Growth curve", 4.0)               # first ring's slot / last ring's slot; 1 = even
+    if abs(ratio - 1.0) < 1e-4 or n < 2:
+        slots = [grow_end / n] * n
+    else:
+        r = (1.0 / max(ratio, 1e-3)) ** (1.0 / (n - 1))    # each ring's slot is r times the one before
+        first = grow_end * (1.0 - r) / (1.0 - r ** n)
+        slots = [first * r ** g for g in range(n)]
+    starts = [sum(slots[:g]) for g in range(n)]
     slot = (out_end - out_start) / (last + 1)          # one ring's slot while fading out
     fade = control("Fade length", 0.0)
     fade = slot if fade <= 0.0 else fade               # 0: one ring at a time
     stagger = max(0.0, (out_end - out_start - fade) / max(last, 1))
     for i in range(cnt):
         g = gen[i]
-        visible = g >= 0 and t >= g * step
+        visible = g >= 0 and t >= starts[g]
         a = 0.0
         if visible:
-            u = smooth((t - g * step) / step)
+            u = smooth((t - starts[g]) / slots[g])
             if parent[i] >= 0:
                 marr[i].off = pos[parent[i]] + (pos[i] - pos[parent[i]]) * u
             v = (t - (out_start + g * stagger)) / fade

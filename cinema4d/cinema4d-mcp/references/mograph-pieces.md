@@ -91,6 +91,12 @@ slider — offer time by piece count if that matters.
   or Multi-Instance, Commandline kept the first rendered frame's colours for the rest of a sequence (frames 100 and 160
   rendered alike; a run from frame 0 stayed black), while frame 160 rendered alone was right. A changing clone count
   (clones switched off) forces a fresh export, which is why the first version animated at all.
+- **Growth curve** ("first steps slow and gentle, later rings fast"): ring slots shrink geometrically, slot_g = first ·
+  r^g with r = (1 / curve)^(1 / (n − 1)) and first = Grow end · (1 − r) / (1 − r^n), so the control reads as "the first
+  ring takes this many times longer than the last" (1 = even; 4 gave 32 → 8 frames over 9 rings ending at 160) and
+  the last ring still lands on Grow end. Each ring's slide and fade-in run over its own slot.
+- **Rebuilding user-data controls keeps every value the user set.** A migration that reset values equal to an old
+  default overwrote a Fade curve the user had deliberately set back to that value. Migrate once, then never again.
 - **Judge a clone layout from far above on a long lens** (60,000 cm up, 900 mm): from 9,000 cm the 33 m beams streaked
   into a pinwheel and hid both faults above.
 - **`md.SetArray(id, arr, True)` changed nothing**: the third argument blends the new values by the effector's
