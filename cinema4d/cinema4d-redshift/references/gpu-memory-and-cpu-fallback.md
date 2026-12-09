@@ -33,3 +33,7 @@ manager 4.8 GB, the C4D GUI 2.9 GB. Those are the user's apps: don't close them;
 - A matte floor (RS Object tag `4999` override, `4000` matte on, `4004` alpha 0) with `4005` Reflection Scale 1 does not
   carry the subject's reflection into a straight-alpha PNG (alpha 0 there drops the RGB). Render a beauty pass and
   composite the reflection instead (mirror the subject's alpha below its contact row, fade it, use it to mask the beauty floor).
+- **The user's own RenderView IPR** holds GPU memory a Commandline test needs (9 Dec 2026: IPR 6.9 GB, Commandline got
+  291 MB and failed with Out of memory). When the user agrees, stop it from a script with `c4d.CallCommand(1040207)`
+  ("Stop RenderView IPR"; 1040206 starts it, 1040205 toggles; found with `c4d.plugins.FilterPluginList(PLUGINTYPE_COMMAND)`),
+  then render on the GPU; they restart it themselves when they want to look.

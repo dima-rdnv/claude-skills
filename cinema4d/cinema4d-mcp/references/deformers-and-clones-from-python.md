@@ -41,3 +41,21 @@
   deformer's own field.
 - A deformer one hierarchy level up also deforms hidden "Clone to" objects, so the clones' base positions move too: the same
   deformer then acts twice on the clones.
+
+## Deformers on splines (verified C4D 2027.0, Windows, Dec 2026)
+- **Where the result is**: a deformed spline keeps its own points; the deformed points sit on its line cache,
+  `spline.GetCache().GetDeformCache()` (a LineObject). `spline.GetDeformCache()` stays None, so a check that reads it
+  wrongly reports "not deformed". The same holds for splines inside a Python Generator's cache, with the deformer either
+  under the generator or beside it under a shared null.
+- **Displacer**: Direction *Vertex normal* moves nothing (splines have no normals). *Planar* pushes along the
+  deformer's **local X**, so Bank +90° (`SetRelRot(Vector(0, 0, pi/2))`) pushes straight up. The height comes from the
+  **Shading** shader (e.g. a Noise shader with `SLA_NOISE_SPACE_WORLD`; `SLA_NOISE_LOW_CLIP` / `HIGH_CLIP` stretch it to
+  0..1). The **Fields list only masks** that shader: fields alone with no shader moved nothing (plane test too), and a Box
+  field masked the push to its inside. An inverted mask (box remap Min 1 / Max 0.2, Contour Quadratic for a smooth outer
+  edge) keeps lines low under an object and lets them rise elsewhere. Displacement is evaluated on the line points, so
+  the spline's Interpolation / Max Length set its resolution.
+- **Plain effector as a point deformer** (`5201` Deformation = 2 Point, P active with an offset, a field in `FIELDS`)
+  also moves spline points by the field's value.
+- Effectors and fields made with `c4d.BaseObject()` need `op.Message(c4d.MSG_MENUPREPARE, doc)` right after inserting,
+  before setting parameters, or (the Maxon adapter warns) they are inert after the file is saved and reopened, i.e. in
+  Commandline / Render Queue renders.
