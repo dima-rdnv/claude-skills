@@ -55,7 +55,15 @@ if __name__ == "__main__":
     m = call(tool, args)
     res = m.get("result")
     if res and "content" in res:
-        for c in res["content"]:
+        for n, c in enumerate(res["content"]):
+            if c.get("type") == "image" and c.get("data"):   # e.g. capture_viewport: save it, print the path
+                import base64
+                ext = {"image/png": ".png", "image/jpeg": ".jpg"}.get(c.get("mimeType"), ".png")
+                path = os.path.abspath(os.path.join(os.environ.get("C4D_MCP_IMAGE_DIR", "."), "c4d_%s_%d%s" % (tool, n, ext)))
+                with open(path, "wb") as fh:
+                    fh.write(base64.b64decode(c["data"]))
+                print("image saved:", path)
+                continue
             print(c.get("text", json.dumps(c)[:500]))
         if res.get("isError"):
             sys.exit(1)

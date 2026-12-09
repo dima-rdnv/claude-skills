@@ -9,6 +9,9 @@
   to its stdin at once, works for every tool; `exec_python` (`code`, `timeout_seconds`) answers with
   text content holding JSON `{"stdout": …, "warnings": [...]}`. Keep the code in a file and send it —
   a session whose own cinema4d tools disconnected kept working this way.
+- A session started before C4D never gets its own cinema4d tools (the client connects at startup); this relay
+  reached the user's open GUI scene anyway (verified 9 Dec 2026). Find the document by name and check the current
+  take is Main before editing.
 - Helper: `python -I scripts/c4d_mcp_call.py ping`, `… list_documents`, `… TOOL '{"json": "args"}'`,
   `… py script.py [timeout_s] [undo]` (sends the file as `exec_python`; `undo` passes `"undo": true`, and the
   script still calls `add_undo_create` / `add_undo_change` for each edit). It finds the newest installed C4D
@@ -25,6 +28,8 @@
   `/usr/bin/python3` runs it. `scripts/c4d_mcp_call.py` has Windows paths — point its C4D, RELAY and
   TOKEN at these. Pass `"undo": true` in the exec_python arguments for edits. `capture_viewport`
   answers with an `image` content item (base64 `data`, `mimeType` image/png) — decode it to a file.
+  On Windows the helper now saves image items itself (`image saved: <path>`; folder from
+  `C4D_MCP_IMAGE_DIR`, default the current one). Before that it printed only their first 500 characters.
 - macOS Commandline (verified 2027.0): `"/Applications/Maxon Cinema 4D 2027/Commandline.app/Contents/MacOS/Commandline"
   g_licenseModel=LICENSEMODEL::MAXONAPP -render scene.c4d -take NAME -frame F F -oresolution W H -oimage /abs/prefix`
   rendered Redshift while the GUI was open (6–90 s per small frame). The file name came out `prefix_0030.png` for one

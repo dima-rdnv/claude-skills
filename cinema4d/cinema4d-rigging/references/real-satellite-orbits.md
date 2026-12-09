@@ -69,6 +69,10 @@
   plus a Seed. Shuffle each class's eligible list with `random.Random(seed * 7919 + class_index)` and take the first N;
   raising N only adds orbits. Key the orbit-spline cache on (data, ticked sets, counts, seed); unpicked ones become
   dots.
+- **RS curve thickness doesn't show in the viewport** (2-point "dots" are invisible there). Add editor-only markers in
+  the generator: one tiny tetrahedron per satellite, ~Dot Size wide, `ID_BASEOBJECT_VISIBILITY_RENDER = 1`, display
+  colour on. Cache the polygon topology per count and only `SetAllPoints` per frame: +5 ms for 17k satellites, and a
+  Redshift frame came out unchanged (mean difference 8e-6 = noise).
 - If the orbit lines are as bright as the satellite dots on them, the dots disappear. Give the lines about a quarter
   of the dots' emission.
 - Keep the rig's code and its data in files beside the project (prep script → JSON, generator code, builder that adds
