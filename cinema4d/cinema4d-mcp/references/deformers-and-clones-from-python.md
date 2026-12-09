@@ -68,3 +68,10 @@
 - **User-data names must be unique per object**: a group "Dots" and a count "Dots" made a name-based `ud()` lookup hit
   the group first, whose value read raises, so the generator silently used its fallback; setting it from a script
   raised "Parameter value not accessible". Name groups and fields differently.
+- **The Maxon adapter's loop guard reaches into generators** (verified 2027.0, adapter 1.0.0.26, 9 Dec 2026): `exec_python`
+  counts loop iterations (budget 10 M) in everything that runs during the call, including Python Generators that
+  `doc.ExecutePasses` rebuilds; a heavy pass (12 frames of ~400 lines × 400 points) raised `LoopBudgetExceeded` inside a
+  generator, which then showed red. Worse, a generator that `compile`s / `exec`s another generator's code and caches the
+  namespace cached a copy instrumented by the guard: it kept failing in the GUI after the call ended (Commandline renders of
+  a saved copy were fine). Fix: key such caches on `id(compile)` too and reload the generator's code (assigning
+  OPYTHON_CODE resets its module state); for heavy passes pass `max_iterations: 0` or measure from Commandline/c4dpy.
