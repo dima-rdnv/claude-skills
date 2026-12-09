@@ -26,17 +26,24 @@
 ## Live rig: two-body motion in a Python Generator
 - Per satellite, store its **osculating orbit at the snapshot** (from r, v): a = 1/(2/|r| − |v|²/μ), e-vector
   `(v × h)/μ − r/|r|`, perifocal unit vectors P = ê (r̂ when e ≈ 0) and Q = ĥ × P, b = a√(1−e²),
-  E0 = atan2(r·Q / b, r·P / a + e), M0 = E0 − e sin E0, n = √(μ/a³). At time Δt: M = M0 + nΔt, Kepler by Newton
-  (2 steps for e < 0.01, more for eccentric orbits), p = a(cos E − e)·P + b sin E·Q. The dot then always sits exactly
-  on its drawn ellipse.
-- Against SGP4 after 10 simulated minutes (Earth rotation on): median 1.5–2 km, max 4.5 km in LEO, invisible at
-  globe scale. J2 makes LEO orbit planes drift (Starlink nodes ≈ 4.5°/day): take a new snapshot instead of
-  simulating days.
-- Earth rotation = a rotation about the globe's Y axis. Keep points in "inertial C4D axes" and put them under a
-  root null with `Ml = G × A(θ)`: G = linked globe's `GetMg()` normalised and made relative to the generator, so the
-  rig follows a globe that is moved or rotated. A has v1 = (cos θ, 0, −sin θ), v2 = (0, 1, 0), v3 = (sin θ, 0, cos θ).
-  θ = GMST at the snapshot, plus ω_E·Δt if the orbit rings should turn under the Earth (true ground tracks). Keep
-  θ fixed if the rings should hold still, which reads better at high speed.
+  E0 = atan2(r·Q / b, r·P / a + e), M0 = E0 − e sin E0. At time Δt: M = M0 + nΔt, Kepler by Newton (2 steps for
+  e < 0.01, more for eccentric orbits), p = a(cos E − e)·P + b sin E·Q. The dot then always sits exactly on its
+  drawn ellipse.
+- **Advance at SGP4's secular rate, not the osculating one:** n = (`s.mdot` + `s.argpdot` if e < 0.1) / 60 rad/s
+  (both are on the `Satrec` after `omm.initialize`, rad/min). Against SGP4, 260 LEO/GEO satellites: after 10 min
+  either way ≈ 2 km; after 75 / 150 / 300 min the osculating √(μ/a³) drifted along-track median 36 / 67 / 115 km
+  (max 450), the secular rate 15 / 24 / 27 km (max 290). What remains is mostly the fixed ring plane (J2 turns LEO
+  nodes ≈ 4.5°/day): take a new snapshot instead of simulating days.
+- Earth-fixed placement: keep points in "inertial C4D axes" and put them under a root null with `Ml = G × A(θ)`:
+  G = linked globe's `GetMg()` normalised and made relative to the generator, so the rig follows a globe that is
+  moved or turned. A has v1 = (cos θ, 0, −sin θ), v2 = (0, 1, 0), v3 = (sin θ, 0, cos θ); θ = GMST at the snapshot.
+- **Earth spin with the rings fixed in space** (verified: ring points moved 0.0000 units between frames 0 and 150
+  while the globe turned 18.80° = ω_E × 4500 s): put the globe group under "Earth Axis" (world matrix = the globe's
+  normalised `GetMg()`, so its Y is the pole) > "Earth Spin" (identity at rest; the group keeps its world matrix).
+  A Python tag on Earth Spin (Expression, before generators) sets `Ml = A(−m·ω_E·Δt)` from the rig's Speed / Offset /
+  "Spin Speed" m, and the generator uses θ = GMST₀ + m·ω_E·Δt. The two rotations cancel in world space, so rings stay
+  still, the Earth turns under them and every satellite stays over the right ground (m ≠ 1 speeds the spin up for
+  the look, ground tracks then run m× fast). Spin off: both angles 0, Earth and rings still.
 - Speed control: Δt = frame × (simulated seconds per frame) + offset. 30 s/frame at 30 fps = one LEO orbit in ~6 s.
 - Performance (`OPYTHON_OPTIMIZE` off, own signature cache incl. frame, user data and globe matrix): 11.5k
   satellites in 15–20 ms per frame. Orbit splines don't change with time, so build them once per data file and
@@ -48,6 +55,10 @@
   orbit satellites 1.2, lines 0.08. Camera at 4,500 units: 1.0 / 3.0 / 0.35 (as take overrides on the user data).
 - Switchable sets: name patterns per set (first match wins: Starlink, navigation, RF/AIS, SAR, optical, military …),
   one Bool per set in the generator's user data. Ticked sets draw orbit lines and bigger dots; the rest are small dots.
+- How many orbits per class: LEO (apogee < 2,000 km), GEO (0.9–1.1 rev/day, e < 0.2) and MEO/HEO each get a count,
+  plus a Seed. Shuffle each class's eligible list with `random.Random(seed * 7919 + class_index)` and take the first N;
+  raising N only adds orbits. Key the orbit-spline cache on (data, ticked sets, counts, seed); unpicked ones become
+  dots.
 - If the orbit lines are as bright as the satellite dots on them, the dots disappear. Give the lines about a quarter
   of the dots' emission.
 - Keep the rig's code and its data in files beside the project (prep script → JSON, generator code, builder that adds
