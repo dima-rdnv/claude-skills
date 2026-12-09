@@ -26,6 +26,12 @@
   Preferences → Files → Paths, rendered fine in the GUI but **untextured** from Commandline (a flat grey globe), and
   the log said nothing about it. For test renders, copy the scene into a scratch folder with the textures in a `tex/`
   folder beside it. Compare a Commandline frame with a GUI render before trusting its look.
+  **Fix it in the scene** (verified 2027.0): `c4d.documents.GetAllAssetsNew(doc, False, "", c4d.ASSETDATA_FLAG_NONE, lst)`
+  lists such a sampler twice, the bare name with `exists` False and the search-path match with True. That's also why
+  the Asset Inspector shows it missing. Set the texture sampler's `…texturesampler.tex0` → `path` port to
+  `maxon.Url("file:///" + abs_path.replace("\\", "/"))` in a graph transaction, with `doc.AddUndo(UNDOTYPE_CHANGE, mat)`
+  first. Afterwards nothing was listed missing, and a copy in a folder without textures rendered textured from Commandline.
+  Scenes merged from older files can hold two same-named materials, one with full paths and one with bare names.
 - **"Rendering failed: Out of memory" from Commandline** (verified 2027.0) while the GUI was
   rendering a sequence with Redshift: the GUI held ~23 of 24 GB VRAM and the Commandline Redshift
   log said "199 MB was available for Redshift". The GUI's log is
