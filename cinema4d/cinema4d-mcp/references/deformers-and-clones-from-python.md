@@ -59,3 +59,12 @@
 - Effectors and fields made with `c4d.BaseObject()` need `op.Message(c4d.MSG_MENUPREPARE, doc)` right after inserting,
   before setting parameters, or (the Maxon adapter warns) they are inert after the file is saved and reopened, i.e. in
   Commandline / Render Queue renders.
+- **Dots that ride on generated lines through a morph** (verified 2027.0, 9 Dec 2026): split the line generator's code
+  into `gather()` (reads its controls, returns them plus its cache key) and `compute()` (per-line points, None for a line
+  that has left). A second Python Generator beside it under the same null links it, `exec`s its OPYTHON_CODE into a
+  namespace (set `ns["op"]` = the line generator, `ns["doc"]`), calls both, and pins each dot to a seeded line + spot +
+  offset. The shared Displacer deforms both caches, so dots stayed a median 0.9 cm (their offset) from the deformed
+  lines before the morph and 1.4 cm after it. Dots = 2-point segments, RS Capsules (`9000` 34, `9005` 2 Adaptive).
+- **User-data names must be unique per object**: a group "Dots" and a count "Dots" made a name-based `ud()` lookup hit
+  the group first, whose value read raises, so the generator silently used its fallback; setting it from a script
+  raised "Parameter value not accessible". Name groups and fields differently.
