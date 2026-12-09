@@ -69,6 +69,16 @@
   plus a Seed. Shuffle each class's eligible list with `random.Random(seed * 7919 + class_index)` and take the first N;
   raising N only adds orbits. Key the orbit-spline cache on (data, ticked sets, counts, seed); unpicked ones become
   dots.
+- **Orbit lines as trails with a thickness curve** (verified 2027.0): RS's curve Scale `[9002]` runs from each
+  segment's first point, so start every orbit at its satellite and run backwards. Cache each orbit's ring once at even
+  eccentric anomaly (E_j = 2πj/N), and per frame take `[p_sat] + ring[j::-1] + ring[:j:-1]` with
+  j = int((E_sat mod 2π)/2π·N), cut to Trail·N + 1 points (open segments, equal length per spline). One spline per
+  (set, orbit class) so LEO / MEO+HEO / GEO each get their own Scale. All 20 trail heads sat exactly on their
+  satellites; ~600 trails + 17k dots took 25 ms per frame.
+- A Scale control on the rig = SplineData user data: `bc = c4d.GetCustomDataTypeDefault(c4d.CUSTOMDATATYPE_SPLINE)`;
+  value `sd = c4d.SplineData(); sd.DeleteAllPoints(); sd.InsertKnot(0, 1); sd.InsertKnot(1, 1)` (flat = old look),
+  then `rs_tag[9002] = op[did]`. **`str(SplineData)` doesn't show its knots**, so a cache signature built with str() misses
+  curve edits: serialise `sd.GetKnots()` (vPos, tangents, interpolation) instead.
 - **RS curve thickness doesn't show in the viewport** (2-point "dots" are invisible there). Add editor-only markers in
   the generator: one tiny tetrahedron per satellite, ~Dot Size wide, `ID_BASEOBJECT_VISIBILITY_RENDER = 1`, display
   colour on. Cache the polygon topology per count and only `SetAllPoints` per frame: +5 ms for 17k satellites, and a
