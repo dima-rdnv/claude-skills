@@ -182,6 +182,9 @@ head.SetMg(sh.GetMatrix(u, realoffset=True, smooth=True))   # u 0..1 = fraction 
   through `**kw`: pass it as a plain argument.
 - Long code: write it to a file, `py_compile` it, and `open(path).read()` it inside `exec_python`
   (the Maxon adapter reads local files), instead of pasting it into the call.
+- Real satellites around a textured globe: public orbit data (CelesTrak, its download limit), sphere UV →
+  lat/lon axes, a live two-body generator with speed and per-group orbit toggles, framing the geostationary ring:
+  `references/real-satellite-orbits.md`.
 ## Evaluation order: one-frame lag between tags (verified)
 Symptom: a part driven by XPresso from another object's **global** position trails by one frame,
 and after a timeline jump it is far off (an Alembic export then has a bad first frame).

@@ -228,6 +228,15 @@ c4d.documents.KillDocument(x)
   `td.DeleteTake(t)`, `child.Remove()`. Main then rendered the take's frames exactly.
 - Works on a file the user closed without opening a tab: `LoadDocument` → edit → `SaveDocument` to
   its path → `KillDocument` (check first that it isn't open in the GUI).
+- **A loaded file can open on a child take** (here `2_Still`, the take current when it was saved), so the
+  objects hold that take's values. `td.SetCurrentTake(td.GetMainTake())` before promoting or deleting takes.
+- **Delete takes leaves first** (verified 2027.0, c4dpy): `td.DeleteTake(parent)` on a take that still had
+  child takes crashed c4dpy outright (twice). Deleting children before parents (depth-first, then the top
+  ones) worked. Also delete takes **before** removing objects their overrides point at.
+- A trimmed copy built from `Main` alone can lose a take's look without any error. Here the camera take
+  swapped a background plane's material (a dark ramp instead of Main's bright emissive white), and an
+  "unused materials" clean-up then deleted the ramp. Promote the take you render before deleting it, and
+  only after that drop the materials no texture tag uses.
 
 ## Render several takes through the Render Queue — no per-take file copies (verified C4D 2026)
 ```python

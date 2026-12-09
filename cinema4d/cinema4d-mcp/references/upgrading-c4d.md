@@ -19,7 +19,13 @@
   "Command line arguments" line shows it): `\\$` became `\$`, so the separator vanished and 243
   frames landed in the parent folder as `03_X_v2${N}_0000.exr` (moved afterwards with `mv`). Build
   the folder part with `"$(cygpath -w "$dir")\\Name_"` and spell the file prefix out, never `\\$var`.
-  Commandline creates missing folders itself.
+  Commandline creates missing folders itself. (Hit again with `"$RT\\${P}_"` inside a loop over takes: every take
+  wrote the same literal `rt${P}_0000.exr`, each overwriting the last.)
+- **Commandline doesn't use the GUI's texture search paths** (verified 2027.0): Redshift texture nodes with
+  `relative:///name.jpg`, whose files sit in a sub-folder (e.g. `Assets/tex`) that the GUI finds through
+  Preferences → Files → Paths, rendered fine in the GUI but **untextured** from Commandline (a flat grey globe), and
+  the log said nothing about it. For test renders, copy the scene into a scratch folder with the textures in a `tex/`
+  folder beside it. Compare a Commandline frame with a GUI render before trusting its look.
 - **"Rendering failed: Out of memory" from Commandline** (verified 2027.0) while the GUI was
   rendering a sequence with Redshift: the GUI held ~23 of 24 GB VRAM and the Commandline Redshift
   log said "199 MB was available for Redshift". The GUI's log is
