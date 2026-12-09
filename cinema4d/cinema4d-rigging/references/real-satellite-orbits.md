@@ -7,7 +7,8 @@
 - **One download per group per data refresh (every 2 h).** A repeat request gets a short text ("GP data has not
   updated since your last successful download …") instead of CSV, and repeated requests risk an IP block. Save the
   first response to a file; never pipe it straight into a one-off script. When refused, schedule a few spaced
-  attempts (e.g. every 30 min) in a background job; don't poll.
+  attempts (e.g. every 30 min) in a background job; don't poll. (Seen: refused at 12:01 UTC after a download at
+  11:57; the 13:00 UTC attempt got fresh data.)
 - The full catalogue including debris needs a Space-Track account. Classified military satellites have no public
   elements, so they can't be shown "for real".
 - Python: `pip install sgp4`, then
@@ -55,6 +56,15 @@
   orbit satellites 1.2, lines 0.08. Camera at 4,500 units: 1.0 / 3.0 / 0.35 (as take overrides on the user data).
 - Switchable sets: name patterns per set (first match wins: Starlink, navigation, RF/AIS, SAR, optical, military …),
   one Bool per set in the generator's user data. Ticked sets draw orbit lines and bigger dots; the rest are small dots.
+- Name prefixes in the public catalogue (CelesTrak `active`, Dec 2026) that sort Western ISR well: **SAR** ICEYE,
+  CAPELLA, UMBRA, QPS-SAR, STRIX, COSMO-SKYMED / CSG, TERRASAR / TANDEM, PAZ, RADARSAT / RCM, SAOCOM, NOVASAR, NISAR,
+  SENTINEL-1, ALOS-2/4, KOMPSAT-5. **Optical** WORLDVIEW / LEGION, GEOEYE, SKYSAT, PELICAN, BLACKSKY / GLOBAL-n, NUSAT
+  (Satellogic), PLEIADES (NEO), SPOT, CO3D, EROS, KOMPSAT-2/3/7 (but not GEO-KOMPSAT = weather), TANAGER, HOTSAT,
+  IRIDE, LANDSAT, SENTINEL-2. Planet's Doves (FLOCK) number ~100 on their own. **RF / AIS** LEMUR (Spire), HAWK
+  (HawkEye 360), NORSAT, AISSAT, EXACTVIEW. **Military, public part** SDA-… and PRAETORIAN (SDA tranches), WGS, AEHF,
+  MUOS, SBIRS, UFO, DMSP, WSF-M, STPSAT, SKYNET, SYRACUSE, SICRAL, SPAINSAT, COMSATBW, HELIOS, CSO, SAR-LUPE / SARAH,
+  NAOS, GOKTURK and "USA nnn" names. Russian military satellites are COSMOS nnnn. Print each set's name
+  families and probe the "everything else" set for missed prefixes before using the data.
 - How many orbits per class: LEO (apogee < 2,000 km), GEO (0.9–1.1 rev/day, e < 0.2) and MEO/HEO each get a count,
   plus a Seed. Shuffle each class's eligible list with `random.Random(seed * 7919 + class_index)` and take the first N;
   raising N only adds orbits. Key the orbit-spline cache on (data, ticked sets, counts, seed); unpicked ones become
