@@ -140,6 +140,9 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   position with an expression `valueAtTime(f / fps)` where f comes from a control null (checkbox
   Animate → `time·fps + offset`, else a Still Frame slider). Expressions on a property with keys can
   `valueAtTime` their own keys; a checkbox works the same way (behind-the-globe visibility).
+- A Redshift camera **with depth of field** plus textured planes rebuilt as live AE 3D layers (plane orientation,
+  world scale for 100 % layers, AE aperture calibrated to Redshift's thin lens, fake glass with a 3D luma matte):
+  `references/c4d-camera-dof-to-ae.md`.
 
 ## Rendering preview frames
 - `comp.saveFrameToPng(t, file)` is **asynchronous**: the script returns (ms ≈ 1) and the JSON
