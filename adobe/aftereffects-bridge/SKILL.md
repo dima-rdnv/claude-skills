@@ -183,6 +183,10 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   undefined" at the bridge's own line 87).
 - The user may open their own project between two scripts: check `app.project.file` at the top of every script that
   opens, closes, saves or purges.
+- **Each bridge script is one step on the user's own undo stack.** While they work in AE, one Ctrl+Z right after your
+  script removes all of it (seen 10 Dec 2026: a whole conversion was gone 17 s later, and the next script's save stored
+  the undone state). After changes made while the user is in AE, re-check with a short read-only script before
+  reporting, and re-apply if they're gone.
 - Contact sheets: Pillow (`uv run --with pillow python -I sheet.py …`) worked. Windows ffmpeg 7.1
   segfaulted / heap-crashed on `color`+`overlay`+`vstack` graphs fed with these rgba64 PNGs, and
   `drawtext` fails without a fontconfig file — don't bother.
@@ -358,6 +362,9 @@ controls null → `references/figma-hud-import.md`.
   shape). Transparency for dark-on-light art: a full-frame shape layer set as adjustment layer on top of the
   nested comp with Invert, then Set Channels with R/G/B = 9 (Full) and Alpha = 5 (Luminance); the grain of
   the original then shows as faint alpha noise in the text colour, like the original look.
+- To test an override chain, read the override in the parent: `parentLayer.property("ADBE Layer Overrides")
+  .property(name).valueAtTime(t, false)`. Evaluating the nested comp's own property only gives its default (the
+  instance value never shows there), so a text inside the nested comp looks unchanged even when the chain works.
 - A nested comp's own Essential Property (e.g. which word to show) is driven from the parent by an
   expression on the instance override, `layer.property("ADBE Layer Overrides").property("Word").expression =
   'thisComp.layer("CONTROLS").effect("Word")(1)'`. Overrides set on instances of the parent then reach the
