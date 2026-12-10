@@ -1,0 +1,10 @@
+{
+  "name": "cinema4d",
+  "description": "Cinema 4D through MCP and c4dpy: Redshift node materials and test renders, native particles, Alembic, rigs, takes, Motion Tracker, render previews",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}

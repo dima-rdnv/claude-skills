@@ -10,81 +10,32 @@
     {
       "name": "houdini",
       "description": "Houdini through MCP: POP particles, pyro in moving containers, VDB surfacing, flipbooks and GL passes, readable networks, Alembic and VDB export for Cinema 4D",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./houdini/houdini-mcp",
-        "./houdini/houdini-pop-particles",
-        "./houdini/houdini-pyro-smoke",
-        "./houdini/houdini-vdb-surfacing",
-        "./houdini/houdini-flipbook",
-        "./houdini/houdini-network-layout",
-        "./houdini/houdini-to-cinema4d"
-      ]
+      "source": "./houdini"
     },
     {
       "name": "cinema4d",
       "description": "Cinema 4D through MCP and c4dpy: Redshift node materials and test renders, native particles, Alembic, rigs, takes, Motion Tracker, render previews",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./cinema4d/cinema4d-mcp",
-        "./cinema4d/cinema4d-redshift",
-        "./cinema4d/cinema4d-particles",
-        "./cinema4d/cinema4d-alembic",
-        "./cinema4d/cinema4d-rigging",
-        "./cinema4d/cinema4d-takes",
-        "./cinema4d/cinema4d-render-preview",
-        "./cinema4d/cinema4d-motion-tracker"
-      ]
+      "source": "./cinema4d"
     },
     {
       "name": "unreal",
       "description": "Unreal Engine 5.8 through Epic's Unreal MCP plugin and Python: materials, Level Sequences and Movie Render Queue, LED volume rigs, editor tools, content clean-up, Ultra Dynamic Sky, Cinema 4D + Redshift scenes into Unreal (Path Tracer)",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./unreal/unreal-mcp",
-        "./unreal/unreal-materials-python",
-        "./unreal/unreal-sequencer-python",
-        "./unreal/unreal-led-volume-rig",
-        "./unreal/unreal-editor-tools",
-        "./unreal/unreal-content-management",
-        "./unreal/unreal-ultra-dynamic-sky",
-        "./unreal/cinema4d-to-unreal"
-      ]
+      "source": "./unreal"
     },
     {
       "name": "adobe",
       "description": "After Effects and Premiere Pro without MCP, through small file-based CEP bridges, plus After Effects scripting from a macOS shell",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./adobe/aftereffects-bridge",
-        "./adobe/aftereffects-scripting",
-        "./adobe/aftereffects-expression-rigs",
-        "./adobe/aftereffects-look-matching",
-        "./adobe/premiere-bridge"
-      ]
+      "source": "./adobe"
     },
     {
       "name": "figma",
       "description": "Figma through the Figma MCP: crop images in Figma (never pre-crop), uploading local files into layers, boards of Instagram posts and stories, matching shown images to source files, large-board screenshots, local-font and layout traps",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./figma/figma-mcp"
-      ]
+      "source": "./figma"
     },
     {
       "name": "general",
       "description": "App-independent helpers: voice-over word timings in frames, and per-production notes kept between sessions",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./general/vo-timing",
-        "./general/project-notes"
-      ]
+      "source": "./general"
     }
   ]
 }

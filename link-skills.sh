@@ -20,7 +20,7 @@ for l in "$target"/*; do
 done
 
 count=0
-for skill in "$repo"/*/*/SKILL.md; do
+for skill in "$repo"/*/skills/*/SKILL.md; do
   dir="$(dirname "$skill")"
   name="$(basename "$dir")"
   link="$target/$name"

@@ -1,0 +1,10 @@
+{
+  "name": "adobe",
+  "description": "After Effects and Premiere Pro without MCP, through small file-based CEP bridges, plus After Effects scripting from a macOS shell",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}

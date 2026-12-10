@@ -19,7 +19,9 @@ Get-ChildItem $Target -Directory -Force | Where-Object { $_.LinkType } | ForEach
 
 $count = 0
 Get-ChildItem $repo -Directory | Where-Object { $_.Name -notlike '.*' } | ForEach-Object {
-    Get-ChildItem $_.FullName -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } | ForEach-Object {
+    $skillsDir = Join-Path $_.FullName 'skills'
+    if (-not (Test-Path $skillsDir)) { return }
+    Get-ChildItem $skillsDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } | ForEach-Object {
         $link = Join-Path $Target $_.Name
         $existing = Get-Item $link -Force -ErrorAction SilentlyContinue
         if ($existing -and -not $existing.LinkType) {
