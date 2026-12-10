@@ -126,3 +126,13 @@ br.EnableElement(i, False)                                              # skip a
   scenes (renders that worked printed 1 700–9 100). Under full CPU load from other processes (two pyro sims in hython) loading slowed
   from seconds to many minutes and looked like a hang — check CPU, lower the other processes' priority
   (`(Get-Process hython).PriorityClass = 'BelowNormal'`) before killing anything.
+
+## Team Render clients and files read by Python (verified 2027.0, 10 Dec 2026)
+- A Render Queue job can run on Team Render clients (the job log names the machines and lists `.b3d` frames). They get the
+  scene plus the assets Cinema 4D knows (textures it collects); **a file a Python Generator opens itself** (a JSON on a
+  mapped drive) is not sent, and a client without that drive silently got none: the generator built its fallback, so a
+  morph into contours never happened in any farm frame while every local render showed it. Same job: a dome light's
+  relative `.hdr` was reported "not found" in each client's `rq_take_…\tex` folder.
+- Fix that travels with the file: embed the data in the scene, e.g. hidden user data (`DESC_HIDE`) holding
+  zlib + base64 JSON (1.26 MB of contour JSON → 453 KB), read first by the generator, with the file only as a fallback.
+  Prove it like a client would: save a copy whose file path points nowhere and render it with Commandline.
