@@ -109,4 +109,10 @@
 - The values shown are the selected satellite's state at frame time t0 + frame × speed, from SGP4: altitude, speed, sub-point,
   elements, `sgp4.exporter.export_tle(sat)` for the TLE lines, and a 24 h ground track (a GEO satellite with 10°
   inclination draws a narrow figure-of-eight).
+- Per-frame screen tracks for compositing: run the same projection for every frame of the take (two `ExecutePasses` per
+  frame, the camera may move) and check it against rendered frames. A full bead (a 7 px disc above threshold) sat within
+  1 px of the baked point in every frame checked. Write After Effects Keyframe Data for each object: CRLF text,
+  `Adobe After Effects 9.0 Keyframe Data`, `Units Per Second`, `Transform	Position`, rows `	frame	x	y	0	`,
+  `End of Keyframe Data`. Write one copy at the render fps and one at the comp fps when the sequence is conformed.
+  (Pasting this into AE is not tested yet.)
 
