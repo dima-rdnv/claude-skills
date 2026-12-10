@@ -72,3 +72,34 @@
   value + 45·(k + e − 1)` (the −1 makes frame 0 the design pose); 45° for square reticles, 120° for
   a triad. Plus scanner sweeps (`sin`), a slow orbit of ±3°, packets, pulses, occasional blinks — one
   "Motion Speed" slider scales T = time·speed for all of them.
+
+## Flattening an import into cropped nested comps (verified AE 26, 10 Dec 2026, 153 layers -> 10 precomps)
+- Rename the generic leaves first, while the parent links still say what belongs together. Overlord makes a data row a
+  guide group > (stroke shape, guide group > `Label`, `Value`), so name them `<label text> | label / value / line`.
+- Per block: set the block's top layers' `parent = null` (AE keeps the world transform; the ×2 root's scale is baked in as
+  200 %), `precompose(top + descendant indices, name, true)`. Inside the new comp, `parent = null` on every layer, then
+  remove the guide layers. Then crop: `nc.width/height` = the block's box, shift every layer by −(x0, y0), and on the
+  precomp layer set anchor [w/2, h/2] and position [x0 + w/2, y0 + h/2]. Box = the Figma frame bounds ×2 plus a margin.
+- For anything that will be tracked (a reticle, a tag), crop the box centred on its crosshair, so the precomp layer's
+  anchor is the crosshair and its position can simply be the track point.
+- Removing the Overlord root guides (`NULL`, `Data overlay`) last is safe once every child is unparented.
+- A script that throws midway keeps the blocks it already nested (one undo step for all of it): list the comp and
+  continue with the rest instead of rerunning.
+
+## HUD that follows rendered objects, frame by frame
+- Bake the objects' screen positions per render frame outside AE (e.g. from the 3D scene), then drive each precomp
+  layer's position with an expression holding the arrays:
+  `var o = thisComp.layer('CONTROLS').effect('Frame Offset')('Slider'); var f = Math.max(0, Math.min(N-1, Math.round(time*fps + o))); [X[f], Y[f]]`.
+  300 frames × 2 arrays of 2-decimal numbers per layer evaluated without errors and AE stayed responsive. One
+  Frame Offset slider on a CONTROLS shape layer retimes everything if the render is moved.
+- Live readouts the same way: arrays of real values per frame in Source Text expressions (`th()` thousands spaces,
+  `String.fromCharCode(176)` for °, since the bridge mangles backslashes). Patch only the changing part of fixed-format
+  text with `newPart + String(value).substr(k)`. Nested comps read the slider through `comp('<parent>').layer('CONTROLS')`.
+- A leader line from a moving reticle to a fixed panel: a shape layer with anchor, position = 0 and scale 100 (so its
+  path is in comp space), with `createPath([start, elbow, end], [], [], false)` computed from the reticle's position.
+  When moving it off a ×2 parent, multiply its stroke width by the old scale.
+- Check against the render: render the HUD comp alone with aerender (TIFF with alpha) and take the alpha centroid around
+  each track point. Compare it with the bright centroid at the same spot in the render. Crosshairs and beads agreed
+  within 0.4 px over the shot; one 1.8 px outlier was a line next to the bead pulling its centroid.
+- aerender `-comp` with a non-ASCII name (`·`) works when the shell passes UTF-8 bytes (`printf 'A Â· B'`).
+
