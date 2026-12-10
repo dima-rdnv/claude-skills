@@ -187,6 +187,10 @@ Most shots need far less than Redshift's defaults; lower settings render faster 
   refraction 6 / transparency 16 / volume 1 — e.g. 4 / 3 / 3 / 6 / 1; raise refraction only for glass
   and liquids). **Unified sampling: raise the adaptive threshold** (default 0.01; 0.03 used for
   previews). **Denoise: OIDN on.**
+- **Scenes without diffusing surfaces** (everything emission-lit: curves, dots, self-lit UI planes, glass): GI has
+  nothing to bounce off — limit it to 2 bounces or switch it off (`[7005] = 0`); the user's own setting for such a
+  scene (Dec 2026). **Out-of-focus thin curves are noisy**: keep the Unified sampling threshold at 0.01 there (don't
+  raise it), and leave OIDN off, which smears sub-pixel lines into streaks.
 - Ids on the Redshift videopost (`BaseVideoPost(1036219)`), **Advanced** mode (`[60000] = 1`):
   GI on `7005`, primary engine `7001` (4 Brute Force, 3 Irradiance Cache), secondary `7002`
   (4 Brute Force, 2 IPC), GI trace depth `7006`; trace depths combined `5003`, reflection `5001`,
