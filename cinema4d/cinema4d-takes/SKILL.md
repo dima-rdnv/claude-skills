@@ -306,6 +306,19 @@ change into the edit first, improve quality afterwards.
 - With `$take` only in the file name (`…\$prj\$prj_$take_`) the passes land next to the existing frames
   as `<prj>_<pass>_####` — no new render settings needed beyond the shot's range child.
 
+## Compositing passes with correct occlusion and refraction (verified 2027.0, Redshift, Dec 2026)
+- Three stacked layers (UI on glass / map planes / line field) as child takes of Main, each with a child render setting
+  (clone of the parent `COPYFLAGS_NO_HIERARCHY`, its cloned Redshift video post removed, a fresh one from
+  `redshift.FindAddVideoPost(ch, redshift.VPrsrenderer)` given the parent's values with `nvp.SetData(pvp.GetData())`,
+  only path + `RDATA_ALPHACHANNEL` changed, folders created beforehand). No hang: each take rendered in 3–11 s.
+- Top pass whose glass must still show what is behind it: an override group with the lower layers plus an RS Object
+  tag `og.AddTag(td, 1036222, None)` with `[2999] = True` (visibility override) and `[2000] = False` (primary rays
+  off) — invisible to the camera, still refracted by the glass. Middle pass: lower objects that poke through it as
+  holdouts (`[4999]`, `[4000]` on, `[4004]` 0). Bottom pass: the upper layers hidden by an override group.
+- Both tags on a Python Generator reached the splines it makes (they carry their own RS tags without overrides).
+- Proof: Commandline `-take "<name>"` per pass, stacked premultiplied over (bottom → top) against Main: mean abs diff
+  0.0015 of 1, 99th percentile 0.022 (sampling noise).
+
 ## Working with a rig that has takes
 - Rig controls that differ per take (path index, colours, sizes) belong in take overrides on the
   control null's user data, not in duplicated rigs.
