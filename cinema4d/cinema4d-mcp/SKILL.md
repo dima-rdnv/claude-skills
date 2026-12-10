@@ -144,6 +144,9 @@ Python, stop the queue in its window; (5) test frames go through `Commandline.ex
 - Builders that make a new file (New Project, refuse to overwrite, clean up on error, shared code via exec),
   viewport clipping for z-fighting thin offsets, user-data controls with a Python-tag driver (and the DESC_MAX
   clamp trap), Python Generator with a sampled FieldList → `references/scene-builders.md`.
+- A Python Generator whose output pops at one frame (per-frame decisions on a camera-dependent layout,
+  attachments by sorted index), finding it headless frame by frame, a matrix at another time from its keys,
+  saving a scene from c4dpy safely → `references/generator-stability.md`.
 - Model hardware from a reference image with code (kit of parts + instances, perforated panels with
   real full holes via spline + Extrude, decals, camera matching, compare renders) →
   `references/procedural-hard-surface.md`.
