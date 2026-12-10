@@ -324,6 +324,11 @@ Per property: grab every key (`keyTime`, `keyValue`, `keyIn/OutInterpolationType
   `sourceRectAtTime(0,false)` → anchor `[left + w/2, top + h/2]`; the same rect gives the width
   to size a button around the label.
 - Parenting: set `layer.parent = X` **first**, then write the position (it is then in X's space).
+- Helper, parent and controller layers are empty **shape layers**, never `addNull()` / solids (the user's
+  rule: a null is a solid in the project's Solids folder, deleting it there breaks the comp). Delete
+  temporary helpers when done.
+- Continuously Rasterize on a precomp layer is heavy and drops some effects: only when the nested comp is
+  deliberately not scaled up; otherwise make the nested comp the size it needs.
 - Order: `layer.moveBefore(otherLayer)`; new layers land at index 1.
 - Match the existing design: read colours, font, sizes, corner roundness and the reveal
   expression of a similar element (e.g. an existing primary button) and reuse them.
@@ -388,8 +393,9 @@ controls null → `references/figma-hud-import.md`.
   delete it in a later script — never restore the user's layer switches in `finally` right after.
 
 ## Rescaling a comp tree (1080p → 4K, verified Dec 2026)
-×2 null per comp + `setParentWithJump`, precomp layers handled apart; AE rescales precomp anchors
-itself and `Property.value` is post-expression → `references/rescale-comps.md`.
+×2 helper shape layer per comp + `setParentWithJump`, precomp layers handled apart, then bake and delete
+the helper (fix absolute-value expressions first); AE rescales precomp anchors itself and
+`Property.value` is post-expression → `references/rescale-comps.md`.
 
 ## Keeping this skill current
 After a session that used the bridge, add only what was tested in a real project (mark the rest
