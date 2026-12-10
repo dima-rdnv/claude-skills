@@ -377,6 +377,13 @@ controls null → `references/figma-hud-import.md`.
 - To test an override chain, read the override in the parent: `parentLayer.property("ADBE Layer Overrides")
   .property(name).valueAtTime(t, false)`. Evaluating the nested comp's own property only gives its default (the
   instance value never shows there), so a text inside the nested comp looks unchanged even when the chain works.
+- Keeping a copy of a comp tree before changing it (e.g. "save the data comp copy" before thinning it): duplicate
+  only the comps that change plus their ancestors (`comp.duplicate()` keeps the Essential Properties: controller counts
+  matched), then `replaceSource` each copied parent's instance layer with the copied child, after recording the
+  layer's override expressions by name and re-applying them (23 comps, 154 overrides; renders pixel-identical).
+  Whether `replaceSource` keeps them by itself wasn't tested.
+- Footage insets in a 32-bpc ACEScg comp under an OCIO display transform: a Tint (black 0.004 → white ≈ 0.45) reads as
+  dark monochrome like an EO feed; white at 0.85 came out washed-out near white after the view transform.
 - A nested comp's own Essential Property (e.g. which word to show) is driven from the parent by an
   expression on the instance override, `layer.property("ADBE Layer Overrides").property("Word").expression =
   'thisComp.layer("CONTROLS").effect("Word")(1)'`. Overrides set on instances of the parent then reach the
