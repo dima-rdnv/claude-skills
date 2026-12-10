@@ -387,6 +387,10 @@ controls null → `references/figma-hud-import.md`.
   track points. `saveFrameToPng` is async, so toggle layers on a `comp.duplicate()`, render that, and
   delete it in a later script — never restore the user's layer switches in `finally` right after.
 
+## Rescaling a comp tree (1080p → 4K, verified Dec 2026)
+×2 null per comp + `setParentWithJump`, precomp layers handled apart; AE rescales precomp anchors
+itself and `Property.value` is post-expression → `references/rescale-comps.md`.
+
 ## Keeping this skill current
 After a session that used the bridge, add only what was tested in a real project (mark the rest
 *(unverified)*), correct wrong entries instead of appending, keep this file under ~300 lines,
