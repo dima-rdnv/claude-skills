@@ -354,7 +354,9 @@ controls null → `references/figma-hud-import.md`.
   layers together with their CONTROLS into other comps, and every hard-coded comp path then fails ("layer named
   'CONTROLS' is missing"; one project went to "error 1 of 1968"). Keep CONTROLS in the same comp as the layers that
   read it. A nested comp that needs a parent value gets its own CONTROLS, exposed as an Essential Property, and the
-  parent's instance override reads `thisComp.layer("CONTROLS")` (pattern below).
+  parent's instance override reads `thisComp.layer("CONTROLS")` (pattern below). Converting an existing project's
+  paths in bulk (plan the relayed controls per comp, one checked script, prove the chain in a render):
+  `references/thiscomp-conversion.md`.
 - **The user's rules for any template:** control layers are empty **shape layers** named `CONTROLS`, never
   nulls; brand colours are **Dropdown Menu Controls** (items like `Light Grey #EEEEEE`, an expression maps
   the index to RGB), not Color Controls; the animation sits in a **nested comp with transparency** and is
