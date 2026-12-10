@@ -10,18 +10,24 @@ with the `$take` token in the output path). **Before changing a scene, list its 
 parameter the user overrides in a take will not follow an edit made in the Main take.
 
 **Default for any variant (v2 look, alternative setting, extra output):** a take that overrides only
-the parameters that differ, plus a child render setting under the shot's render setting that changes
-only the differing render values. No scene copies, no full duplicate render settings, unless the user
-asks for files. New generator/rig features must reproduce the old look at their default values, so
+the parameters that differ. No scene copies, no extra render settings, unless the user asks for files. New generator/rig features must reproduce the old look at their default values, so
 Main keeps the old look and the take switches the new controls on.
 
-**Preferred scene setup (the user's standing convention, Nov 2026):** one parent take and one parent
-render setting per scene to set things up. Every shot / variant take is a child of that take, and
-every render setting is a child of that parent render setting (Redshift, colour management, format,
-multipass, shared resolution). Children change only what differs: camera, frame range, output path,
-objects on/off, materials. Cameras are Redshift cameras (`RS Camera`, type 1057516), not C4D cameras.
-Build children as clones of the parent without its children:
-`par.GetClone(c4d.COPYFLAGS_NO_HIERARCHY)`, then `doc.InsertRenderData(child, par, par.GetDownLast())`.
+**Preferred scene setup (the user's standing convention, Nov–Dec 2026):** one parent take per scene to set
+things up; every shot / variant / pass take is a child of it and overrides only what differs (camera,
+objects on/off, materials). Cameras are Redshift cameras (`RS Camera`, type 1057516), not C4D cameras.
+
+**As few render settings as possible (the user, 10 Dec 2026):** takes share one render setting, and each take's
+frames go to their own folder through the path tokens `…\$prj_$take\$prj_$take_` in that one setting — not a
+render setting per take. Make another render setting only when what renders differs: resolution, frame range, or
+the render settings themselves (samples, engine options); then as a child of the parent (clone without its
+children: `par.GetClone(c4d.COPYFLAGS_NO_HIERARCHY)`, `doc.InsertRenderData(child, par, par.GetDownLast())`) that
+keeps the token path, assigned with `t.SetRenderData(td, child)`. A take without its own render data inherits
+the parent take's (`t.SetRenderData(td, None)` clears an assignment).
+- Token expansion (verified 2027.0, Commandline, scene "05 Scene - Layers", take "Map + Grid"): spaces become
+  underscores, other characters stay: `05_Scene_-_Layers_Map_+_Grid_Scene_-_Layers_Map_+_Grid_0300.tif`.
+  Commandline creates the folders; the Render Queue doesn't (see below), so create them before queuing, with those
+  exact names. Keep dots out of take and file names (the name is cut at the dot).
 `AddTake` inserts first, so create child takes in reverse order. Hide the other variant's objects with
 render + editor visibility overrides (value 1) rather than separate files.
 
@@ -115,11 +121,10 @@ t.SetChecked(True)
   another scene `…\$prj\$prj_$take_` and `…\$prj_$take\$prj_$take_` rendered through the queue with
   Team Render and wrote `<prj>_<take>_####.exr` (2027.0, the folders already existed). The queue
   doesn't create folders, so a `$take` *folder* that doesn't exist yet is the likely difference
-  (unverified). Safe layout regardless: one parent render setting per shot and
-  quality (resolution, samples, range) with one **child per take** (a clone, named after the take,
-  explicit path `.../<shot>/<take>/<take>`) — tidy in the list (the user found 23 top-level settings
-  far too many), and a child clone keeps its own path (verified). Changing a file's render settings
-  after queuing: re-add the jobs (the job keeps the render setting it had when added).
+  (unverified): create every `$prj_$take` folder before queuing (expansion rules above). Don't fall back
+  to a render setting per take for the path — the user wants one setting with tokens (23 top-level settings were
+  "far too many"). Changing a file's render settings after queuing: re-add the jobs (the job keeps the render
+  setting it had when added).
 - Output names with a dot in the take/file name (`thr0.05`) are cut at the dot: three variants
   overwrote each other. Keep dots out of names.
 - Redshift passes whose materials are unlit (Fresnel/X-ray, self-lit emission): switch GI off
@@ -307,10 +312,12 @@ change into the edit first, improve quality afterwards.
   as `<prj>_<pass>_####` — no new render settings needed beyond the shot's range child.
 
 ## Compositing passes with correct occlusion and refraction (verified 2027.0, Redshift, Dec 2026)
-- Three stacked layers (UI on glass / map planes / line field) as child takes of Main, each with a child render setting
-  (clone of the parent `COPYFLAGS_NO_HIERARCHY`, its cloned Redshift video post removed, a fresh one from
-  `redshift.FindAddVideoPost(ch, redshift.VPrsrenderer)` given the parent's values with `nvp.SetData(pvp.GetData())`,
-  only path + `RDATA_ALPHACHANNEL` changed, folders created beforehand). No hang: each take rendered in 3–11 s.
+- Three stacked layers (UI on glass / map planes / line field) as child takes of Main, all on the one render setting
+  with alpha on and `…\$prj_$take\$prj_$take_` as its path (each pass in its own folder; rendered in 2–6 s each).
+  If a pass ever needs its own render setting (another resolution or quality): clone the parent
+  `COPYFLAGS_NO_HIERARCHY`, remove its cloned Redshift video post and add a fresh one with
+  `redshift.FindAddVideoPost(ch, redshift.VPrsrenderer)` + `nvp.SetData(pvp.GetData())` (rendered fine; a cloned video
+  post hung Commandline elsewhere, `cinema4d-redshift/references/script-built-scenes.md`).
 - Top pass whose glass must still show what is behind it: an override group with the lower layers plus an RS Object
   tag `og.AddTag(td, 1036222, None)` with `[2999] = True` (visibility override) and `[2000] = False` (primary rays
   off) — invisible to the camera, still refracted by the glass. Middle pass: lower objects that poke through it as
