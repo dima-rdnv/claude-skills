@@ -98,3 +98,15 @@
 - Redshift Camera object (1057516): 500 = focal length (mm); 7003 = sensor size (defaults to 36, though its label also
   reads "Focal Length (mm)"); 7005 = fit; 1123 / 1129 = near / far clip. These IDs were read from the description;
   only 500 was tested in a render.
+
+## Designing a data overlay on a render frame (verified Dec 2026)
+- To place a lock on a real satellite in a rendered frame: in c4dpy, `TakeToDocument(take)`, set the frame, `ExecutePasses`
+  twice, read the generator cache's "Orbit Satellites - <set>" points (world space) and project them through the take's
+  camera (`~cam.GetMg() * p`, x_px = W/2 + x/z·W·focal/sensor, y_px = H/2 − y/z·W·focal/sensor). Drop points hidden behind the
+  cloud shell (ray-sphere test).
+- Name the points by re-running the rig's own selection outside C4D (same class rule, `random.Random(seed*7919 + class)`,
+  data order). The counts matched (141/141, 16/16), and the marks sat on the rendered beads.
+- The values shown are the selected satellite's state at frame time t0 + frame × speed, from SGP4: altitude, speed, sub-point,
+  elements, `sgp4.exporter.export_tle(sat)` for the TLE lines, and a 24 h ground track (a GEO satellite with 10°
+  inclination draws a narrow figure-of-eight).
+
