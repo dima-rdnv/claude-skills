@@ -172,6 +172,13 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   the comp (scale adjustment-layer solids to cover it: an adjustment layer only works inside its bounds).
   Two 3840x3840 frames of that grow AE's RAM cache to ~89 GB, starving other renders: `app.purge(PurgeTarget.ALL_CACHES)`
   frees it, but it also clears the undo history of whatever project is open — check `app.project.file` first.
+- **Build aerender output paths without backslashes** (verified 10 Dec 2026): a render script written through the
+  Bash tool with `"$OUT\$C.mp4"` reached aerender as `...±210$C.mp4`, so three parallel jobs wrote into ONE file.
+  Use `OUTF="$(cygpath -w "$dir/$C.mp4")"` (no backslash in the script) and grep each log's `Output To` line within the
+  first minute (a watcher that waits for all three lines). Killed jobs leave locked `<name>.<pid>.<n>.m4v` temp files
+  that a helper later finalises into the broken name: park them when they free up.
+- Three `-comp ... -OMtemplate "H.264 - Match Render Settings - 40 Mbps"` jobs in parallel (AE 26, 24 s HD + 10 s and 18 s
+  4K) took 4.5, 8 and 16 min and wrote H.264 Main at ~42 Mbps with every frame present (`ffprobe -count_frames`).
 - **aerender for a comp without touching the GUI** (verified AE 2026, Dec 2026, while the user had another project
   open): `aerender -project x.aep -comp "<name>" -s 0 -e 0 -OMtemplate "TIFF Sequence with Alpha" -output
   ".../name_[#].tif" -mem_usage 20 40` (~1 min). It writes a big-endian TIFF with premultiplied alpha: Pillow reads it
