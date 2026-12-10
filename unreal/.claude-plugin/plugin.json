@@ -1,0 +1,10 @@
+{
+  "name": "unreal",
+  "description": "Unreal Engine 5.8 through Epic's Unreal MCP plugin and Python: materials, Level Sequences and Movie Render Queue, LED volume rigs, editor tools, content clean-up, Ultra Dynamic Sky, Cinema 4D + Redshift scenes into Unreal (Path Tracer)",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "figma",
+  "description": "Figma through the Figma MCP: crop images in Figma (never pre-crop), uploading local files into layers, boards of Instagram posts and stories, matching shown images to source files, large-board screenshots, local-font and layout traps",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}

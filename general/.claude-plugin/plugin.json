@@ -1,0 +1,10 @@
+{
+  "name": "general",
+  "description": "App-independent helpers: voice-over word timings in frames, and per-production notes kept between sessions",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}

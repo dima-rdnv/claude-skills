@@ -1,0 +1,6 @@
+# Keep LF line endings in the repo and in every checkout, Windows included.
+# claude.ai rejects SKILL.md frontmatter with CRLF line endings.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary

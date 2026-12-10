@@ -1,0 +1,10 @@
+{
+  "name": "houdini",
+  "description": "Houdini through MCP: POP particles, pyro in moving containers, VDB surfacing, flipbooks and GL passes, readable networks, Alembic and VDB export for Cinema 4D",
+  "author": {
+    "name": "dima-rdnv",
+    "url": "https://github.com/dima-rdnv"
+  },
+  "repository": "https://github.com/dima-rdnv/claude-skills",
+  "license": "MIT"
+}
