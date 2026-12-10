@@ -346,6 +346,11 @@ feeds needing Screen, precomposing parts in place, and an expression build-on ri
 controls null → `references/figma-hud-import.md`.
 
 ## Templates with Essential Properties (HUD precomps 4 Nov 2026, recolourable socials 4 Dec 2026)
+- **Expressions use `thisComp` / `thisLayer`, never `comp("<name>")`** (the user's rule, 10 Dec 2026). Designers move
+  layers together with their CONTROLS into other comps, and every hard-coded comp path then fails ("layer named
+  'CONTROLS' is missing"; one project went to "error 1 of 1968"). Keep CONTROLS in the same comp as the layers that
+  read it. A nested comp that needs a parent value gets its own CONTROLS, exposed as an Essential Property, and the
+  parent's instance override reads `thisComp.layer("CONTROLS")` (pattern below).
 - **The user's rules for any template:** control layers are empty **shape layers** named `CONTROLS`, never
   nulls; brand colours are **Dropdown Menu Controls** (items like `Light Grey #EEEEEE`, an expression maps
   the index to RGB), not Color Controls; the animation sits in a **nested comp with transparency** and is
