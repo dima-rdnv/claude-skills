@@ -133,6 +133,18 @@ br.EnableElement(i, False)                                              # skip a
   mapped drive) is not sent, and a client without that drive silently got none: the generator built its fallback, so a
   morph into contours never happened in any farm frame while every local render showed it. Same job: a dome light's
   relative `.hdr` was reported "not found" in each client's `rq_take_…\tex` folder.
+- Second case the same day, worse: a generator that returns an empty null when its data file is missing lost **all** its
+  output on the farm (orbit curves and satellite dots), while the GUI showed everything. It looked like missing Redshift
+  Object tags; the tags were fine (the generator adds them to its own curves). Before blaming tags or materials, check
+  who rendered: the queue writes `log_<render setting>.xml` next to the scene, with `<teamrender_message client="…">`
+  entries naming the clients; frames logged in two interleaved runs (0000, 0150, 0001, 0151…) mean two machines.
+- Before a farm render, list every Python object that reads files: walk the scene for Python Generators
+  (`OPYTHON_CODE`) and Python tags (`TPYTHON_CODE`) whose code contains `open(`, `os.stat`, `json.load` or a path.
 - Fix that travels with the file: embed the data in the scene, e.g. hidden user data (`DESC_HIDE`) holding
-  zlib + base64 JSON (1.26 MB of contour JSON → 453 KB), read first by the generator, with the file only as a fallback.
-  Prove it like a client would: save a copy whose file path points nowhere and render it with Commandline.
+  zlib + base64 JSON, read first by the generator, with the file only as a fallback. Verified sizes: 1.26 MB of contour
+  JSON → 453 KB; 2.5 MB of satellite JSON → a 1.26 MB string, which grew the .c4d by ~2.5 MB and changed nothing in the
+  GUI. Decode once and cache on `(len, zlib.crc32(s))`. Let the embedded copy win, so every machine renders the same
+  data, and re-embed from the updater script whenever the data file changes.
+- Prove it like a client would: from the open scene, `d.GetClone(c4d.COPYFLAGS_NONE)` + `SaveDocument` writes a copy
+  without touching the user's file; point its data path nowhere, save one copy with and one without the embedded data,
+  render one frame of each with Commandline (`-take`, `-frame`, `-oresolution`): without = the farm frame, with = fixed.
