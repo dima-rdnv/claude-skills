@@ -117,7 +117,8 @@ Cause unknown (6 Nov 2026). Every in-GUI route waited forever, and only a C4D re
 - `start_render` (own thread) → "rendering", 0 % for minutes; `stop_render` → "cancelled" but still
   `running: true`, and every later render waited behind it.
 - Render Queue (`BR_START`, scene saved to disk) → the same wait, nothing written.
-- The Redshift log shows it (`C:\ProgramData\Redshift\Log\Log.Latest.0\log.html`, strip the HTML):
+- The Redshift log shows it (`C:\ProgramData\Redshift\Log\Log.Latest.0\log.html` for 2027; 2026 logs under
+  `%APPDATA%\Maxon\Maxon Cinema 4D 2026_<id>_x\Redshift\Log\`; strip the HTML):
   `Context: Locked:Render` then `Context: Busy:Render Waiting until idle`, and no further render lines.
 - A Redshift `RenderDocument` in **c4dpy 2027** hung too (idle, no output). A leftover c4dpy may not
   be killable from here — ask the user to end it in Task Manager.

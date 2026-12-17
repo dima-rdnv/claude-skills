@@ -52,8 +52,8 @@ description: Redshift in Cinema 4D through Python — node materials via the max
   `.base`, `.exponent`, `.out` · `rsmathmul`: `.input1`, `.input2`, `.out`.
 - `rscolormix`: `.input1`, `.input2`, `.mixamount`, `.outcolor` · `rscolorconstant`: `.color`,
   `.outcolor` · `fresnel`: `.facing_color`, `.perp_color`, `.ior`, `.outcolor` · `ambientocclusion`:
-  `.bright`, `.dark`, `.spread`, `.maxdistance`, `.out` · `rsramp`: `.input`, `.ramp` (gradient —
-  setting it from Python untested), `.outcolor` · `rscolorlayer`: `.base_color`, `.layerN_color/_mask/_blend_mode`.
+  `.bright`, `.dark`, `.spread`, `.maxdistance`, `.out` · `rsramp`: `.input`, `.ramp` (gradient: child
+  ports `_0`, `_1`… with `position`, `color`, `interpolation`, `bias`; read verified, setting untested), `.outcolor` · `rscolorlayer`: `.base_color`, `.layerN_color/_mask/_blend_mode`.
 - Others seen: `texturesampler`, `triplanar`, `bumpmap`, `bumpblender`, `roundcorners`,
   `rsscalarramp`, `incandescent`, `curvature`, `rsvectormaker`, `c4dhairattribute`, `volume*attribute`.
 
@@ -180,6 +180,13 @@ Particle dust: emission-only (1.0, 0.80, 0.46) × 1.1 on a dark green comp reads
 - **Bevels belong in the material** (user preference): `roundcorners` `.out` → `standardmaterial.bump_input`,
   radius in scene units; mesh edges stay hard. **It only shows in bucket mode** (progressive and the
   progressive IPR ignore it). Same reference.
+
+## Displacement instead of bump (verified C4D 2027.0)
+- Displacement node → Output `displacement`, RS Object tag ids for tessellation and displacement: `references/displacement.md`.
+  **MoGraph clones in Render Instance / Multi-Instance mode are never tessellated** (RS log: triangles pre = post); plain
+  Instance mode works at ~10× the render time. Texture Displacement hung Commandline on instanced clones.
+- Swapping a height map for another export of it (an 8-bit PNG → a linear float EXR): measure the value relation first,
+  re-encode with a Pow node, match local relief, A/B on whole-document clones: `references/displacement.md`.
 
 ## Fast render settings — the default to start from (user's practice; ids verified C4D 2027.0)
 Most shots need far less than Redshift's defaults; lower settings render faster **and** cleaner:

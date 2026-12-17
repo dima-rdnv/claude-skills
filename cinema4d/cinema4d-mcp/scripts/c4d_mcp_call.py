@@ -7,8 +7,22 @@ import glob, json, os, subprocess, sys
 def _newest(paths):
     return max(paths, key=os.path.getmtime) if paths else None
 
-# newest installed Cinema 4D on Windows, and the newest MCP token of that year
-C4D = max(glob.glob(r"C:\Program Files\Maxon Cinema 4D 20*") or [""])     # highest year (by name)
+def _running_c4d():
+    """Install folder of the Cinema 4D GUI that is running now (None if none / unknown)."""
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                              "(Get-Process -Name 'Cinema 4D' -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+                             capture_output=True, text=True, timeout=20).stdout.strip()
+        return os.path.dirname(out) if out else None
+    except Exception:
+        return None
+
+
+# the running Cinema 4D (else C4D_YEAR, else the newest installed one) and the newest MCP token of that year;
+# the token of another installed year is rejected with 401
+_year = os.environ.get("C4D_YEAR")
+C4D = (r"C:\Program Files\Maxon Cinema 4D %s" % _year if _year else None) or _running_c4d() \
+    or max(glob.glob(r"C:\Program Files\Maxon Cinema 4D 20*") or [""])     # highest year (by name)
 RELAY = os.path.join(C4D, r"resource\mxn_plugins\mcp_adapter\scripts\stdio_relay.py")
 YEAR = os.path.basename(C4D).split()[-1] if C4D else "*"
 TOKEN = [_newest(glob.glob(os.path.join(os.environ.get("APPDATA", ""), "Maxon", "Maxon Cinema 4D %s_*" % YEAR,
