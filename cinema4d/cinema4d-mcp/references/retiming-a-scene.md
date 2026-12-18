@@ -62,3 +62,25 @@ new doc frame N shows old frame F(N). Everything below was done in c4dpy on a Sa
   end-of-shot frame was ~80 KB, and a 1 MB threshold re-rendered 19 valid frames one by one (a full scene load each).
 - A 340 MB scene took 35 s to load per Commandline run, the same scene with an 800-object hierarchy behind render instances
   2.7 min: render in chunks of ~80 frames, not frame by frame.
+
+## Many time-offset copies of one cached rig (a field of ~170 droplets, each at its own phase; verified 2027.0 + Redshift, Dec 2026)
+- **Copies, not render instances.** Render instances (`Oinstance`, mode 1) of a rig hierarchy rendered its RS Volume on ONE instance
+  only (10 instances: flames on one, RS summary `Volumes: 2`); nested render instances inside the instanced rig (an 800-mesh hierarchy)
+  became ~800 RS instances each. Real copies (`GetClone` per droplet, under a null that carries position / scale / keyed visibility)
+  render every volume; Redshift still loads each VDB file once (`Volume grids: 34 (19 unique)`).
+- **Build in a trimmed scene.** The same copies inside the full production scene (hidden shots, baked hierarchies, 80 render settings)
+  passed 40-95 GB RAM in Commandline before Redshift started; a Save-As that deletes every take, object, render setting and material the
+  shot doesn't use (keep lights, the render-settings parent, document / OCIO settings) loaded in ~20 s and rendered 166 copies, each with an
+  Alembic generator and two RS volumes, in 4-6 GB. Delete takes leaves-first before the objects their overrides point at.
+- **Share timing by clusters**: one re-timed template per group of droplets with similar phase (sorted by ignition time, <= 10 per group,
+  within 1.5 s), every member a copy of its template: the link folder and the keyed materials are shared.
+- **Hard-link folders hit NTFS's 1023-links-per-file limit** (`WinError 1142`) when many folders hold the same frame (a hold at the start or
+  the end): copy files < 1 MB instead of linking, and point frames where the object is hidden anyway at a small existing file.
+- **RS proxies don't share geometry between proxy objects**: 16 proxies of one 1.9 M-triangle file = 30 M unique triangles; seen through
+  refractive spheres they took a 960x540 frame from 39 s to 4.5 min. For small copies use a stand-in (one low-poly sphere in the same
+  material, same keys) and keep the proxy on the hero only.
+- `GetAllAssetsNew` (even with `ASSETDATA_FLAG_TEXTURESONLY`) enumerates every frame of every RS Volume sequence: > 5 min for
+  170 x 648 frames. Check the few real files (proxies, Alembic caches, static VDBs) yourself.
+- A layout made in screen space (AE px, a camera with zoom Z px on a W px comp) maps onto a different lens without changing what is seen:
+  scale x / y by S_XY = (distance x gate / focal) / W and depth by S_Z = distance / Z (both from the 3D camera at the start frame); screen
+  positions and sizes then match on every frame while each object is seen through the 3D lens.
