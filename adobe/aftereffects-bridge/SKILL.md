@@ -193,6 +193,10 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   undefined" at the bridge's own line 87).
 - The user may open their own project between two scripts: check `app.project.file` at the top of every script that
   opens, closes, saves or purges.
+- **Unattended sessions on Windows** (verified AE 2027): a GUI left idle with a 4K project open filled ~70 GB/h of disk
+  cache; close the project + `app.purge(PurgeTarget.ALL_CACHES)` at the end of each script. Also the "Crash Repair
+  Options" dialog after a forced quit, a still layer that slid instead of trimming, aerender `-i` limits:
+  `references/long-sessions-windows.md`.
 - **Each bridge script is one step on the user's own undo stack.** While they work in AE, one Ctrl+Z right after your
   script removes all of it (seen 10 Dec 2026: a whole conversion was gone 17 s later, and the next script's save stored
   the undone state). After changes made while the user is in AE, re-check with a short read-only script before
