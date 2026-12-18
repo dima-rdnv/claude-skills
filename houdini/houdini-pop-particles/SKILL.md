@@ -78,6 +78,19 @@ popsolver ───────┴► merge (affectortype 'ordered', colliders f
 5b. **Speed ramping (slow-mo):** keyframe **`popsolver.timescale`** (e.g. 1.0 → 0.35 with
    `ease()` keys). Verified: age advances 0.35/60 per frame after the ramp. The **dopnet's own
    `timescale` does not animate** — keys are ignored and it evaluates constant.
+   - **Ramp to near-standstill (3 % playback) without pops** (verified Dec 2026 on a numpy spray sim, the same rules apply
+     to POPs): step the sim by `s(k)/fps` per output frame (sub-stepped), so every frame is an exact sim state; s(k) eased
+     in log space, e.g. `log s = log(s_end) * g(u)`, `g = 1 - (1-u)^p (1 + p u)` (g'(0) = g'(1) = 0, p solved so s hits a
+     mid value at a chosen time). At 3 % every instantaneous event becomes a visible pop, so make each one a process in
+     sim time: secondary breakup = children born INSIDE the parent at 5 % size that grow over ~0.07 s while the parent
+     shrinks to 0; peeled-off mist starts at 5–10 % at the parent's surface; new droplets start inside the nozzle channel
+     (hidden by the nozzle matte) and slide out; evaporation as a d²-law shrink (`r² -= K·age`), removal only below 1 px.
+     Check it: per frame, ids that appear / vanish inside the camera frame at ≥ 1.5 px projected radius, minus points
+     inside the nozzle matte. Result: 0 pops after the ramp starts (only ordinary full-speed motion before it). Export
+     velocity as sim v × s(k) (playback units) so motion blur matches what is shown.
+   - Size-vs-distance tuning against an approved still: compare counts per distance band from the nozzle and size class
+     (≥ 0.04, 0.012–0.04, < 0.012 in scene units) inside the camera frame; tune breakup distance, children per breakup,
+     shrink per unit travelled and shed rates until the bands match, then judge a projection through the shot camera.
 5c. **Clumping ("fuel-rich zones"):** `popinteract` with `positionforce` -0.25, `coreradius`
    0.015, `falloffradius` 0.05 (= clump scale), `velforce` 0. Verified: clump index 12.8 → 29.9,
    0% leaks. Measure clumping as the index of dispersion (var/mean of counts in 0.05 cells within

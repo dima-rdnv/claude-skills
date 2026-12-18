@@ -74,6 +74,30 @@ effectors or materials:
   times out while the user scrubs past the cached range, Houdini is cooking — poll `hou.frame()`.
 - Before renaming a written .abc: `_alembic_hom_extensions.alembicClearArchiveCache()`.
 
+## Alembic particles WITHOUT a Houdini licence: bundled Python + USD's usdAbc (verified Dec 2026, Houdini 22, C4D 2027)
+When hython can't get a licence (see `houdini-mcp`), Houdini's own `python313/python.exe` still runs its USD build, and
+USD's `usdAbc` file-format plugin WRITES Alembic. A `UsdGeom.Points` prim becomes an Alembic points object:
+```python
+import os; H = "C:/Program Files/Side Effects Software/Houdini 22.0.466"
+os.add_dll_directory(H + "/bin"); os.environ["PATH"] = H + "/bin;" + os.environ["PATH"]
+from pxr import Usd, UsdGeom, Sdf, Vt
+st = Usd.Stage.CreateInMemory(); st.SetTimeCodesPerSecond(30); st.SetFramesPerSecond(30)
+st.SetStartTimeCode(0); st.SetEndTimeCode(last)
+p = UsdGeom.Points.Define(st, "/droplets")
+for f in range(last + 1):          # every frame, from 0; a 1-point zero-width dummy where there is nothing
+    p.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(P), f); p.GetWidthsAttr().Set(Vt.FloatArray.FromNumpy(R), f)
+    p.GetIdsAttr().Set(Vt.Int64Array.FromNumpy(ids), f); p.GetVelocitiesAttr().Set(Vt.Vec3fArray.FromNumpy(V), f)
+    p.GetExtentAttr().Set(extent, f)                  # else usdAbc warns "_CopySelfBounds ... got 'void'" per sample
+st.Export("out.abc")
+```
+- Run it with `python.exe -I` (numpy is bundled). Read it back with `Usd.Stage.Open("out.abc")` to compare with the source.
+- C4D 2027 import ("As Particle Group", `cinema4d-alembic`): radius = `widths` value (same as `width` from rop_alembic), `ids`
+  kept, z (and velocity z) flipped exactly like the rop_alembic caches, sample 0 = doc frame 0. A `Cd` primvar (Color3f,
+  vertex) imports as a colour tag. C4D prints `CRITICAL: Stop [c4d_basetime.cpp(34)]` when it merges / evaluates these
+  files; particle counts, ids and positions were still exact at every checked frame.
+- 270 frames of ~2.7k points = 34 MB; writing ~1200 samples took seconds. Use it also when no hip is needed at all
+  (a numpy sim can write its caches this way).
+
 ## Redshift Proxy route
 - Needs Redshift for Houdini: check `hou.ropNodeTypeCategory().nodeTypes()` / SOP types for
   'redshift' — a Houdini 21 Indie (Mac) install had none (Sep 2026). This is the route that carries

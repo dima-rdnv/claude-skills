@@ -36,6 +36,10 @@ finally:
   source frame `b` at document frame `d`: `Offset = start + d − b` (verified 8 Nov 2026, C4D 2027,
   points compared at 2 frames). Setting it to ±(d − b) pushed the time past the end → frozen last pose.
   Several copies of one Alembic with different Offsets = the same animation out of step.
+- **Non-linear retime (a new voice-over): key the Offset per frame with BaseTime GeData keys**
+  (`key.SetGeData(curve, c4d.BaseTime(seconds))`, step), `Offset(N) = N - source_frame(N) + original Offset`; float keys
+  evaluated in the track but never reached the parameter (verified Dec 2026, C4D 2027, points equal at 10 frames). Whole
+  recipe (keys, visibility, VDB hard links, dissolving former cuts): `cinema4d-mcp/references/retiming-a-scene.md`.
 - c4dpy checks of Alembic animation: evaluate each case in a freshly loaded document (first
   `SetTime` + `ExecutePasses`); after a parameter change or an out-of-range time the generator kept
   returning the old cache, and a document whose min time is later than the tested frame clamps it.
@@ -56,6 +60,9 @@ finally:
   measured extents at a few frames.
 
 ## Points: Particle Group vs Thinking Particles
+- Alembic points written by USD's `usdAbc` plugin (no Houdini licence needed: `houdini-to-cinema4d`) import the same
+  way (radius = widths, ids, z flipped, sample 0 = frame 0); C4D prints `CRITICAL: Stop [c4d_basetime.cpp(34)]` for them
+  but the data are exact and Commandline renders them.
 - **"As Particle Geometry" (Thinking Particles) gave 0 alive particles** — don't use.
 - **"As Particle Group" works** (`ParticleGroupObject`): `GetPointCount()`, `GetAllPoints()` (+ `GetMg()`),
   `GetParticleColorsR / RadiiR / VelocitiesR / AgesR / UniqueIdsR()` (raw bytes: colours/velocities

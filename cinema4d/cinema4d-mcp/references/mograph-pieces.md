@@ -120,3 +120,22 @@ slider — offer time by piece count if that matters.
   quick per-frame check before rendering.
 - With emission 10 a die looks bright from a few per cent opacity, so the effector writes
   `opacity = (e^(k·a) − 1) / (e^k − 1)` (Fade curve k = 3; 6 left a sliding ring nearly invisible) instead of the fade progress a.
+
+## Clones that ride on simulated particles by id: a Python effector reading per-frame matrices (verified C4D 2027.0 + Redshift, Dec 2026)
+- Task: an RS proxy (a ~1.9 M poly molecule) inside every larger droplet of an Alembic particle spray, travelling, shrinking and
+  tumbling with its droplet. A Cloner in Object mode on the Particle Group would need the importer to carry a per-particle
+  rotation and has no per-id control, so the sim writes the clone matrices itself: one binary file, header `<4siiii`
+  (magic, version, frames, doc frame of sample 0, max count), `frames + 1` int32 offsets, then 13 float32 per clone
+  (particle id, v1, v2, v3 already scaled, offset) in C4D coordinates (mirror Houdini z: `v1' = F v1, v2' = F v2,
+  v3' = -F v3, off' = F off`, `F = diag(1, 1, -1)` keeps it a proper rotation).
+- Cloner: Linear mode, count = max count + 5 %, `MG_LINEAR_OBJECT_POSITION` 0, placed at the world origin; Python effector
+  (`1025800`, `MSG_MENUPREPARE`, `[1102] = 1` Full Control, `[1104] = True` Time Dependent) with user data "Carrier file"
+  (Filename) and a size multiplier. The code reads the file once into a module global keyed by (path, mtime, size),
+  unpacks the current frame with `struct.unpack_from`, writes `MODATA_MATRIX` for clone i < count and shrinks the rest to
+  1e-6 far away (constant clone count), `SetArray(..., op[c4d.FIELDS].HasContent())`.
+- Verified in c4dpy on the take document at 3 frames: MoData offsets == file offsets (0 distance), file offsets == the
+  Particle Group's particle with the same id (`GetParticleUniqueIdsR`, 0 distance), spare clones hidden.
+- **Instance mode `[1025] = 0` with an RS proxy child stalled Commandline**: 1391 clones sat 15 min in the Redshift log's
+  `Status: Extracting Geometry` with ~10 % of one core and slowly growing memory (likely each clone exported as its own proxy) —
+  timeout. **Render Instance `[1025] = 1`** rendered the same frame in 12.5 s (960×540, ~70 s scene load). Use Render
+  Instance (or Multi-Instance) for proxy clones; the Instance-mode rule above is only for effector-animated clone colours.
