@@ -58,5 +58,7 @@ new doc frame N shows old frame F(N). Everything below was done in c4dpy on a Sa
   / brute-force rays 256 -> 64 changed a soot frame only 21.8 -> 20.4 s (same look after OIDN); refraction trace depth
   5 -> 3 took a refractive crust frame from 34 to 18 s at 1920 x 1080, with fewer cracks visible through the back; depth 4 gave
   the depth-5 image (mean linear diff 0.0001-0.0015) at 30 s there and 13.7 s on the soot frame. Measure depth 4 before 3.
+- A resumable chunk runner that treats small EXRs as failed must allow empty frames: a 1920 x 1080 RGBA float EXR of an empty
+  end-of-shot frame was ~80 KB, and a 1 MB threshold re-rendered 19 valid frames one by one (a full scene load each).
 - A 340 MB scene took 35 s to load per Commandline run, the same scene with an 800-object hierarchy behind render instances
   2.7 min: render in chunks of ~80 frames, not frame by frame.
