@@ -22,6 +22,16 @@ in a continuous camera move, without a new 3D render. Built from a script, about
   per frame to find when each copy enters. Start each copy's stage relative to its entry time, so most copies are mid-action when
   they appear and some finish (disappear) during the shot. Print visible/active counts over time to tune density before building.
 
+## Blur on HDR sprites: use Gaussian Blur (Legacy)
+- In a 32 bpc project, **"Gaussian Blur" (`ADBE Gaussian Blur 2`) broke premultiplied HDR sprites** (values up to ~26, alpha ≤ 1):
+  holes in a burning shell filled in white and the edges got cyan / dark-blue fringes. The source had no negative values and no
+  zero-alpha emission. **"Gaussian Blur (Legacy)" (`ADBE Gaussian Blur`, still in AE 2027) blurred the same layers cleanly.** A
+  Fast Box Blur test (`ADBE Box Blur2`, property 1 driven by an expression, 3 iterations) barely blurred; cause not checked.
+- Focus-like blur by screen position: an expression on the blur amount, e.g. `p = toComp(anchorPoint)`,
+  `q = toComp(anchorPoint + [100,0,0])`, screen scale `k = |q − p| / 100`, normalised distance from the comp centre → 0 inside
+  ~60 %, rising to N px at the corners, divided by `k` (the effect works in layer pixels). On a 3D layer `toComp` gives the projected
+  screen position.
+
 ## Speed
 - Every sprite layer decodes its own source frame. With 186 layers on a 1920×1080 32-bit float EXR, the field took ~10 s per 4K
   frame. Tiered sprites fixed it. Make 960 and 480 px half-float copies (premultiplied RGBA resized with area filtering, so no
