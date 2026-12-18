@@ -11,11 +11,13 @@ Traps from overnight sessions where the GUI stayed open between bridge scripts a
   disk cache (96 GB → 1.3 MB).
 - So in unattended work, **every script that opens the project closes it again at the end**, and the next script reopens
   it when `!app.project.file && app.project.numItems == 0`. Check `File.decode(app.project.file.name)` after opening.
-- For aerender, switch the disk cache off in the prefs file for the run and back on afterwards:
-  `%APPDATA%/Adobe/After Effects/<ver>/Adobe After Effects <ver> Prefs.txt`, section `["Disk Cache Controls"]`,
-  line `\t"Enabled 2" = "1"` → `"0"` (`sed -i 's/^\t"Enabled 2" = "1"/\t"Enabled 2" = "0"/'`). aerender reads it at start
-  (that it then leaves the disk cache alone is unverified: measure the cache folder after the run). Restore it in the same
-  script, after aerender.
+- **aerender fills the same disk cache, and switching it off in the prefs did not stop it.** With
+  `%APPDATA%/Adobe/After Effects/<ver>/Adobe After Effects <ver> Prefs.txt` → `["Disk Cache Controls"]`
+  `"Enabled 2" = "0"` set before the run, a 45-min 4K aerender still wrote 92 GB into the cache folder (all in its last
+  5 minutes) and stopped at the cap, `"Max Size 3"` (GB) in the same section. The cap is the real limit on how far it
+  grows; it is the user's setting, so ask before lowering it.
+- After every aerender run, measure the cache folder (`du -sh`) and clear it with a bridge script in the idle GUI
+  (no project open): `app.purge(PurgeTarget.ALL_CACHES)` also removed the files aerender wrote (92 GB → 1.3 MB).
 
 ## "Crash Repair Options" after a forced quit
 - Launching the GUI (`Start-Process "...\Support Files\AfterFX.exe"`) after AE was force-stopped shows a modal dialog

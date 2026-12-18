@@ -194,7 +194,8 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
 - The user may open their own project between two scripts: check `app.project.file` at the top of every script that
   opens, closes, saves or purges.
 - **Unattended sessions on Windows** (verified AE 2027): a GUI left idle with a 4K project open filled ~70 GB/h of disk
-  cache; close the project + `app.purge(PurgeTarget.ALL_CACHES)` at the end of each script. Also the "Crash Repair
+  cache; close the project + `app.purge(PurgeTarget.ALL_CACHES)` at the end of each script. aerender fills it too (up to
+  the cache's Max Size, even with the cache pref off): purge after each run. Also the "Crash Repair
   Options" dialog after a forced quit, a still layer that slid instead of trimming, aerender `-i` limits:
   `references/long-sessions-windows.md`.
 - **Each bridge script is one step on the user's own undo stack.** While they work in AE, one Ctrl+Z right after your
