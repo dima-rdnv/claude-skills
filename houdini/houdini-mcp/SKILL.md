@@ -161,6 +161,19 @@ Mac install method not recorded (unverified).
 - Put big caches outside cloud-synced project folders (ask the user where); delete superseded test
   caches only with their OK.
 
+## No licence: diagnose, and read a hip without Houdini (verified Dec 2026, Houdini 22 Indie, Windows)
+- hython exits with "No licenses could be found to run this application" when the login-licensing
+  hserver has no logged-in account: `hserver -l` still shows "Connected To: https://www.sidefx.com/…"
+  with "Used Licenses: None", and `sesictrl print-license` says "You are not logged into the license
+  server [Error L01]". Only the user can log in (License Administrator / `hkey`); never script the login.
+  Gate long pipelines on a one-line hython licence check before they start.
+- A `.hiplc` is a cpio-like archive of plain-text entries: each starts with `HouLC\x1a`, 28 hex header
+  characters, the entry name + NUL, then the text. Split on the magic to get one file per entry:
+  `<path>.init` (node type), `.def` (inputs, flags), `.parm` (values; `[ name … ]` = animated/expression),
+  `.chn` (channels: `start` in seconds = (frame − 1)/fps, segments with length / value / slope / expr),
+  `.spareparmdef`, wrangle snippets inside `.parm`. Good for auditing a network (paths, keys, code)
+  while no licence is available; read-only — don't write hips this way. (`.hip` / `.hipnc` headers unverified.)
+
 ## Copying networks between objects
 - `dest.copyItems([box] + list(box.items()))` copies nodes **with** their network box and sticky
   note; `hou.copyNodesTo([node], parent)` copies whole objects.
