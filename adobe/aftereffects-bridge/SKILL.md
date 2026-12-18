@@ -248,6 +248,10 @@ macOS have it). Number scripts (`057_render.jsx`) so `done/` reads as a history.
   text isn't readable from outside. The user re-assigned the licence and restarted AE; the save had completed, the rest
   of the script was lost.
 
+## Fields of rendered sprites (verified AE 2027)
+One rendered element as ~190 time-remapped 3D sprite layers under a pull-back camera, tiered low-res copies for speed, and
+splicing a re-rendered tail onto an older full render: `references/sprite-field-dolly-out.md`.
+
 ## Swapping and adding renders (verified, AE 2026, 32 bpc OCIO project)
 - A new version of a render already in comps: `footageItem.replaceWithSequence(new File(".../x.0000.exr"),
   false)` swaps the files under the same item; every comp layer, effect and timing stays. Re-set
