@@ -58,6 +58,15 @@
   **`-frame a b` counts DOCUMENT frames**: in a 60 fps scene rendered at 30 fps (render setting frame rate 30) `-frame 711 778`
   rendered 30 fps frames 355–389 (named 0355…); pass `-frame 2a 2b` (verified 8 Nov 2026, C4D 2027). In a sequence, Commandline
   loads the scene once: frames took 2–10 s where single-frame tests reported 7–30 s.
+  **Measuring time per frame** (verified 2027.0, Dec 2026, a 64 MB engine scene with VDB and Alembic passes): a one-frame
+  Commandline run reports `Rendering successful: 18–29 s` for every pass, growing with the frame number, while Redshift itself
+  rendered 1–2 s: the rest is scene evaluation before the frame (the Redshift log shows ~22 s between licence checkout and
+  `Frame N: Update Start`). Render 3 consecutive frames per pass at the final size and read the Redshift log: each frame has a
+  `Summary: Profile: ... Total:mm:ss.sss` line; frames 2..n are the steady per-frame cost (here 1–8.5 s at 1920), and the
+  'Rendering frame' timestamps confirmed no extra C4D time between frames. Estimate = frames × steady time + ~30 s per job.
+  **Redshift keeps only about the 10 newest log folders** (`Log.<yyyymmdd>_<hhmm>.<n>`, plus `Log.Latest.0` for the running
+  one): parse them right after the runs, and match folders to runs by the rendered frame numbers, not by order (other jobs
+  on the GPU add folders).
   Bash: build the `-oimage` path with `cygpath -w "$dir/$name"` in one piece — `"...\${var}"` inside double quotes left the
   variable unexpanded ("Files cannot be written - please check output paths!"). The same message came from a new render setting
   with multi-pass saving left on and no path (`RDATA_MULTIPASS_ENABLE` / `_SAVEIMAGE` = False).

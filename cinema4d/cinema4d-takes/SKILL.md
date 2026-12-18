@@ -332,6 +332,8 @@ change into the edit first, improve quality afterwards.
 - A Python tag driver reads the overridden user data like any value, so no special handling is needed.
 - A self-updating dropdown (see cinema4d-rigging) keeps its entries. Overrides store the **index**:
   reordering the children of the path folder changes what each take renders.
+- Different **animation** per take (an override holds its own track; FindOrAddOverrideParam copies Main's track into it)
+  and a take-switchable offset wired into an XPresso rig through neutral user data: `references/animation-and-rig-variants-per-take.md`.
 
 ## Keeping this skill current
 After any session that used Houdini/Cinema 4D via MCP, or whenever something new is verified:
