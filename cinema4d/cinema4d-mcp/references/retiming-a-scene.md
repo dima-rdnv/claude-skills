@@ -56,4 +56,7 @@ new doc frame N shows old frame F(N). Everything below was done in c4dpy on a Sa
 - Doc frames = new frames, so Commandline `-frame a b` and the file numbers are the edit's frames.
 - Redshift cost was in the refractive mesh with volumes inside, not in sampling: unified threshold 0.05 -> 0.1 / max 32 -> 16
   / brute-force rays 256 -> 64 changed a soot frame only 21.8 -> 20.4 s (same look after OIDN); refraction trace depth
-  5 -> 3 took a refractive crust frame from 34 to 18 s at 1920 x 1080, with fewer cracks visible through the back.
+  5 -> 3 took a refractive crust frame from 34 to 18 s at 1920 x 1080, with fewer cracks visible through the back; depth 4 gave
+  the depth-5 image (mean linear diff 0.0001-0.0015) at 30 s there and 13.7 s on the soot frame. Measure depth 4 before 3.
+- A 340 MB scene took 35 s to load per Commandline run, the same scene with an 800-object hierarchy behind render instances
+  2.7 min: render in chunks of ~80 frames, not frame by frame.
