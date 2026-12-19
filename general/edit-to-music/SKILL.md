@@ -48,6 +48,14 @@ Word-level lyrics use the faster-whisper recipe in `vo-timing`.
   the song's own last bars for a real ending.
 - Join on the same bar phase. Leave sung words whole: end before the pickup of the next line
   ("Soon I…" sits half a bar before the next phrase).
+- **Trimming inside a sung verse:** a cut need not sit on a bar line. Cut from beat *k* to beat *k + 16*
+  (the same position in the bar and phrase), where both points fall in a gap between sung words. To find
+  one, take the harmonic part (`librosa.effects.hpss`) and look at its RMS in 50 ms steps ±300 ms around
+  each candidate beat. You want a dip at the beat and the next word starting about 100 ms later. That
+  removed one lyric pair cleanly, with levels within 1 dB.
+- **End on the high:** a long, quieter song outro after the last chorus reads as "the mood goes down".
+  Jump from the bar after the last chorus line to the song's last 1–3 bars (same phrase phase) and let
+  the final hit decay under the end card.
 - Check the join: RMS 1 s either side (matched within 0.1 dB here) and the sample step. Use a
   3–4 frame constant-power crossfade, plus a 3-frame fade-in if the first sample isn't near zero.
   Video: a short dip to black on the last frames, under the decay.
