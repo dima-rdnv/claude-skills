@@ -282,6 +282,9 @@ splicing a re-rendered tail onto an older full render: `references/sprite-field-
 - A multilayer EXR imported as `ImportAsType.FOOTAGE` is one item showing the main RGBA; extra layers
   (depth, mattes) are read with the EXtractoR effect on a layer of it.
 - On macOS `replaceWithSequence` kept `conformFrameRate` and `alphaMode` too; check them anyway.
+- **Moving renders to another disk (bulk relink, verified AE 2027 Windows, Dec 2026):**
+  - Do not loop `replace` / `replaceWithSequence` with Remember → Apply Interpretation around each call. Straight-alpha EXR items came back premultiplied, so the interpretation did not carry over, and the input colour space can't be checked by script.
+  - Instead, relink by path: `references/relink-by-aepx.md`. It saves as .aepx, text-replaces the `fullpath` prefix, reopens and checks every item against a record taken before. Pixel-identical before/after.
 - Movie → another movie: import it, then `layer.replaceSource(newItem, false)` per layer.
 - Dropping time remap: `layer.timeRemapEnabled = false` removes the keys; set `inPoint` / `outPoint`
   back afterwards. A luma-matte layer of the same clip needs the same swap.
