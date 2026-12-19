@@ -37,6 +37,18 @@ Word-level lyrics use the faster-whisper recipe in `vo-timing`.
   to a beat index. `small` with VAD off invented lines in instrumental stretches.
 
 ## 3. Edit the music to length
+- **Long sections, long crossfades (an editor's practice):** build the music from a few long sections
+  (intro, full section, outro) and join them with crossfades lasting seconds, on the bars. Both sides
+  share the beat grid (whole-bar source offsets), so the kicks overlap through the fade. Section joins
+  use 2 bars (≈4 s) up to about 7 bars (13 s), with log/equal-power curves. Jumps inside one groove can
+  use 0.5–1.4 s. A frame-length join into a different-sounding section felt abrupt even with matched
+  RMS and exact beats. End either with a long crossfade into the song's real ending, or by crossfading
+  into a full instrumental part and fading out (6–15 s). Keep sung words out of every overlap. Audition
+  `.sesx` sessions are XML: `audioClip` start/end/sourceIn in samples, `fadeIn`/`fadeOut` start/end points.
+- In Premiere a long crossfade is a Constant Power transition with the length in timecode, centred on
+  the join. A fade-out is a single-sided one at the end of the last music clip. The media on both sides
+  of the join provides the handles. Read the result back (see `premiere-bridge`): a 101-frame crossfade
+  landed centred, ±50 frames.
 - **Repeated sections:** DJ edits loop parts of a track. Compare per-phrase energy in 5 bands
   (<90 Hz, 90–250, 250–2k, 2–6k, >6k) plus RMS. Phrases that match to 0.1 dB in every band are the
   same audio, so you can jump between them without a seam. Here the intro (with its vocal teaser) came
