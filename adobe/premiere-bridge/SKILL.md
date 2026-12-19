@@ -191,14 +191,19 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
   for a picture-only edit, remove those with `audioTracks[a].clips[i].remove(false, false)`, going backwards.
 - **Motion:** the component with `displayName === "Motion"` has `properties[0]` Position, normalised
   `[0.5, 0.5]`, and `properties[1]` Scale. 720×576 16:9 PAL fills 1920×1080 at 187.5 (≈ 9 source px cropped
-  each side). `seq.getSettings()`: `videoFieldType` 0 = progressive; `maximumRenderQuality` can be set
+  each side). Punch-in on a face at display coords `(fx, fy)` (0–1, source seen at its pixel aspect):
+  `W = 1050.3·s/100`, `H = 576·s/100`, `px = 1920·0.5 − (fx−0.5)·W`, `py = 1080·0.45 − (fy−0.5)·H`.
+  Clamp `px` to `[1920 − W/2, W/2]` and `py` to `[1080 − H/2, H/2]` so the frame stays covered, and set
+  Position to `[px/1920, py/1080]`. 12/12 exported frames matched crops predicted this way. `seq.getSettings()`: `videoFieldType` 0 = progressive; `maximumRenderQuality` can be set
   (`setSettings`).
 - **Transitions through QE:** call `qeItem.addTransition(tr, flag, "00:00:00:04", "00:00:00:00", align, singleSided, false)`,
   with `qe.project.getAudioTransitionByName("Constant Power")` / `getVideoTransitionByName("Dip to Black")`.
-  On audio items, `flag` true = clip end and false = clip start. On a **video** item it was the other way
-  round: false put Dip to Black on the clip's end, true on its head. `align` 0.5 still started the audio
-  crossfade at the cut. QE track items do not list transitions. Read them back through the DOM
-  (`track.transitions[k].name/start/end`) and delete with `transitions[k].remove(false, false)`.
+  The flag did **not** pick the side reliably. In one sequence, audio `true` put the crossfade at the
+  clip's end. In the next, the same call on the same kind of item went to the clip's start, centred on
+  the incoming cut with `align` 0.5, and on the first item it became a fade-in at 0. On a video item,
+  `false` gave the end. Every call returns `"true"` either way. So always read the result back through
+  the DOM (`track.transitions[k].name/start/end`), then add what is missing. Delete strays with
+  `transitions[k].remove(false, false)`. QE track items do not list transitions.
 - **Export:** `seq.exportAsMediaDirect(outFsPath, eprFsPath, 0)` (0 = whole sequence) is synchronous.
   1:43 at 1080p H.264 took 10–13 s and returned `"No Error"`. H.264 MP4 presets are in
   `<install>/MediaIO/systempresets/4E49434B_48323634/`: `00 - Match Source - High bitrate` = 2-pass VBR

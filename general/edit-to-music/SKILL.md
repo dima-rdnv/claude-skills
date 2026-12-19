@@ -37,6 +37,13 @@ Word-level lyrics use the faster-whisper recipe in `vo-timing`.
   to a beat index. `small` with VAD off invented lines in instrumental stretches.
 
 ## 3. Edit the music to length
+- **Repeated sections:** DJ edits loop parts of a track. Compare per-phrase energy in 5 bands
+  (<90 Hz, 90–250, 250–2k, 2–6k, >6k) plus RMS. Phrases that match to 0.1 dB in every band are the
+  same audio, so you can jump between them without a seam. Here the intro (with its vocal teaser) came
+  back as the breakdown before the full-band drop.
+- **Build-up without words:** start on the song's own instrumental intro, then join to where the bass
+  enters, then to the breakdown, then the drop. Each join sits on a phrase start (same phrase phase),
+  and the loudness change is the intended one (bass in +2.5 dB, drop +4 dB).
 - Take whole phrases: for example the hook, the full-band verse and the first chorus, then jump to
   the song's own last bars for a real ending.
 - Join on the same bar phase. Leave sung words whole: end before the pickup of the next line
@@ -46,6 +53,13 @@ Word-level lyrics use the faster-whisper recipe in `vo-timing`.
   Video: a short dip to black on the last frames, under the decay.
 
 ## 4. Cut list on the beat grid
+- **Rhythm that reads well:** people shots of 2–4 beats, broken up by 1-beat close-up inserts (hands,
+  food, glasses, candles, gift details, lamps). Prefer people who are laughing or smiling.
+- **Close-ups from medium shots:** punch in (about 1.2–1.6× over the fill scale) on the laughing face.
+  OpenCV 4 Haar cascades (frontal + profile + mirrored profile; `opencv-python-headless<5`, because 5.x
+  has no `CascadeClassifier`) propose faces on the first, middle and last frame. They are noisy, so
+  choose the centre by eye on a gridded board. Then render the predicted crop for the first, middle and
+  last frame of every shot before building: handheld shots drift out of a tight crop.
 - Write the cut list in beats: `(clip, source_in_s, beats, label)`. Give each music section a fixed
   number of beats (here intro 8, build 80, full band 48, chorus 44, outro 20) and fill it. Cut speed
   follows the energy: 4-beat shots in the build, 1–2 beats at the peak, 6 for a must-have reaction.
