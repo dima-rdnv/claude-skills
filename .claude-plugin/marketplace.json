@@ -78,12 +78,13 @@
     },
     {
       "name": "general",
-      "description": "App-independent helpers: voice-over word timings in frames, and per-production notes kept between sessions",
+      "description": "App-independent helpers: voice-over word timings in frames, cutting footage to music on an exact beat grid, and per-production notes kept between sessions",
       "source": "./",
       "strict": false,
       "skills": [
         "./general/vo-timing",
-        "./general/project-notes"
+        "./general/project-notes",
+        "./general/edit-to-music"
       ]
     }
   ]

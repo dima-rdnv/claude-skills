@@ -1,17 +1,17 @@
 ---
 name: premiere-bridge
-description: Driving Adobe Premiere Pro from Claude without an MCP server, through a file-based ExtendScript bridge (a self-signed CEP panel that runs .jsx files dropped into an inbox folder and writes JSON results). Covers installing and signing the panel, sending scripts safely, inspecting projects/sequences/clips/bins, exporting preview frames, relinking media (e.g. to transcoded .mp4) with before/after verification, transcoding settings that keep Premiere's picture identical, and verified traps. Use whenever a task touches Premiere Pro / .prproj projects.
+description: Driving Adobe Premiere Pro from Claude without an MCP server, through a file-based ExtendScript bridge (a self-signed CEP panel that runs .jsx files dropped into an inbox folder and writes JSON results). Covers installing and signing the panel, sending scripts safely, inspecting projects/sequences/clips/bins, exporting preview frames, building an edit by script (frame-exact shots, field interpretation, transitions, H.264 export at a chosen bitrate), relinking media (e.g. to transcoded .mp4) with before/after verification, transcoding settings that keep Premiere's picture identical, and verified traps. Use whenever a task touches Premiere Pro / .prproj projects.
 ---
 
-# Premiere Pro via the file bridge (verified Premiere 2026 / 26.5.2 and 2027 / 27.0.0, Windows, CEP 12.0.1)
+# Premiere Pro via the file bridge (verified Premiere 2026 / 26.5.2 and 2027 / 27.0.0–27.0.1, Windows, CEP 12.0.1)
 
 There is no Premiere MCP server here. `panel/` is a CEP extension ("Claude Bridge"): while it is
 open, `index.html` calls `ClaudeBridge.tick()` in `host.jsx` about once a second. Each tick takes
 every `*.jsx` in `<ROOT>/inbox`, **moves it to `done/` first**, runs it inside `(function(){ ... })()`
 (so a top-level `return` works) and writes `<ROOT>/outbox/<name>.json` = `{file, ok, result |
 error+line, ms}`. `<ROOT>/status.json` is rewritten every ~5 s: `{state: listening|paused|running,
-time, file (while running), premiere, project, runs}`. Default `ROOT` is `D:/WORK/Claude/premiere-bridge`
-(the `ROOT` line in `host.jsx`). `$.global.ClaudeBridge` exposes `ROOT`, `stringify`, `readText`,
+time, file (while running), premiere, project, runs}`. `ROOT` is this machine's bridge
+root (the `ROOT` line in `host.jsx`; its value is kept in memory, not in this repo). `$.global.ClaudeBridge` exposes `ROOT`, `stringify`, `readText`,
 `writeText`, `log` (shown in the panel) and `exportFrame` (below).
 
 **Premiere has no scriptable undo groups**: a bridge script is not one Ctrl+Z. Before anything
@@ -19,7 +19,7 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
 
 ## Installing (verified)
 - `scripts/install.ps1` sets `HKCU\Software\Adobe\CSXS.12\PlayerDebugMode = "1"` (string), self-signs
-  the panel when `D:\WORK\Claude\premiere-bridge-signing\ZXPSignCmd.exe` exists, and copies it to
+  the panel when `ZXPSignCmd.exe` in the signing folder beside the bridge root exists, and copies it to
   `%APPDATA%\Adobe\CEP\extensions\com.claude.premierebridge`. Then Window › Extensions › Claude Bridge
   (with a project open; whether the Home screen offers it is unverified). Keep it docked so it stays
   open; whether it reopens by itself after a restart is unverified.
@@ -170,6 +170,46 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
   render it brighter than the MJPEG with the same tag; forcing bt709 matched.
 - Leave alpha sources alone (ProRes 4444 `yuva…`, QuickTime RLE `argb`): MP4 drops the alpha.
   Re-encoding small or already-H.264 `.mov` files saves little and costs a generation.
+
+## Building an edit by script (verified 27.0.1, 62-shot music cut)
+- **Getting a project open:** a `.prproj` passed on the command line from a path inside a dot-folder
+  (`~/.claude/...`) gave a modal "This file path does not exist" (PostMessage `VK_RETURN` to that
+  window closed it). A second launch with a path while Premiere sat on its Home screen did nothing.
+  Ask the user to create or open the project (and open Window › Extensions › Claude Bridge).
+- **Fields off / progressive:** `fi = item.getFootageInterpretation()`, `fi.fieldType = 0`,
+  `item.setFootageInterpretation(fi)` (returns true). Camcorder MPEG-2 read `-1` (from file),
+  PAR `1.458689` (16:9 PAL). This is After Effects' "Separate Fields: Off": frames stay as stored, combing included.
+  MPEG-2 program streams (`.MPG`, AC3 audio) import directly.
+- **New sequence from a preset:** `qe.project.newSequence(name, new File(sqpreset).fsName)`; the
+  preset path must be the backslash `fsName`, and a forward-slash path created nothing. Presets:
+  `<install>/Settings/SequencePresets/HD 1080p/HD 1080p 25 fps.sqpreset`. `seq.projectItem.moveBin(bin)`,
+  `seq.name = "…"` and `app.project.deleteSequence(seq)` work.
+- **Frame-exact shots:** build a `Time` from ticks (`t = new Time(); t.ticks = "…"`), then
+  `item.setInPoint(t, 4)`, `item.setOutPoint(t, 4)`, `track.overwriteClip(item, tStart)`. Afterwards run
+  `item.clearInPoint(4)` and `clearOutPoint(4)`. All 62 shots matched start/in/end to the tick (check by
+  reading `clip.start/inPoint/end.ticks` back). `overwriteClip` on V1 also lays the linked audio on A1:
+  for a picture-only edit, remove those with `audioTracks[a].clips[i].remove(false, false)`, going backwards.
+- **Motion:** the component with `displayName === "Motion"` has `properties[0]` Position, normalised
+  `[0.5, 0.5]`, and `properties[1]` Scale. 720×576 16:9 PAL fills 1920×1080 at 187.5 (≈ 9 source px cropped
+  each side). `seq.getSettings()`: `videoFieldType` 0 = progressive; `maximumRenderQuality` can be set
+  (`setSettings`).
+- **Transitions through QE:** call `qeItem.addTransition(tr, flag, "00:00:00:04", "00:00:00:00", align, singleSided, false)`,
+  with `qe.project.getAudioTransitionByName("Constant Power")` / `getVideoTransitionByName("Dip to Black")`.
+  On audio items, `flag` true = clip end and false = clip start. On a **video** item it was the other way
+  round: false put Dip to Black on the clip's end, true on its head. `align` 0.5 still started the audio
+  crossfade at the cut. QE track items do not list transitions. Read them back through the DOM
+  (`track.transitions[k].name/start/end`) and delete with `transitions[k].remove(false, false)`.
+- **Export:** `seq.exportAsMediaDirect(outFsPath, eprFsPath, 0)` (0 = whole sequence) is synchronous.
+  1:43 at 1080p H.264 took 10–13 s and returned `"No Error"`. H.264 MP4 presets are in
+  `<install>/MediaIO/systempresets/4E49434B_48323634/`: `00 - Match Source - High bitrate` = 2-pass VBR
+  10/12 Mbps, `01 - …` = "Adaptive High Bitrate" 15.2/19 Mbps. For another rate, copy an `.epr` and change
+  the `<ParamValue>` inside the `ExporterParam` blocks `ADBEVideoTargetBitrate` / `ADBEVideoMaxBitrate`
+  (e.g. `25.` / `30.`) plus a new `<PresetID>`: that measured 25.8 Mbps. ffmpeg decodes the exported AAC
+  1024 samples (21 ms) late (encoder priming): that is not a sync error in the edit.
+- **Checking frames against the source:** Premiere's source frame *n* is the *n*-th decoded frame. Compare
+  with `ffmpeg -i src -vf "select='eq(n\,N)'"`, not input `-ss`: on MPEG-2 program streams, input `-ss`
+  returned the same picture for ±2 frames. 14/14 sequence and export frames matched at offset 0 with
+  exact decoding.
 
 ## Keeping this skill current
 After a session that used the bridge, add only what was tested in a real project (mark the rest
