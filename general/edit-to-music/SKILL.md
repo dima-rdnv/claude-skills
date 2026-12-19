@@ -56,11 +56,21 @@ Word-level lyrics use the faster-whisper recipe in `vo-timing`.
 - **End on the high:** a long, quieter song outro after the last chorus reads as "the mood goes down".
   Jump from the bar after the last chorus line to the song's last 1–3 bars (same phrase phase) and let
   the final hit decay under the end card.
+- **Choosing the jump into an ending:** score each candidate pair (out-beat *a*, in-beat *b*, same phrase
+  position) by how alike beats *a−4…a+3* and *b−4…b+3* are. Use beat-synchronous chroma (cosine) plus
+  40-band mel dB, and pick the lowest score. DJ outros often thin out into a loop. A join straight from
+  the chorus into the thin loop sounds like the music dropping out, even with matched RMS. Enter one bar
+  before the song's own drop instead, then skip inside the loop (loop-internal jumps scored about 0.1, almost
+  identical). Prove it with the mel-dB change over 1 s either side of the join: the abrupt join measured
+  9.2 dB, the fixed one 4 dB, ordinary spots inside the song 2–4 dB.
 - Check the join: RMS 1 s either side (matched within 0.1 dB here) and the sample step. Use a
   3–4 frame constant-power crossfade, plus a 3-frame fade-in if the first sample isn't near zero.
   Video: a short dip to black on the last frames, under the decay.
 
 ## 4. Cut list on the beat grid
+- **Talking heads don't cut to music:** shots of someone talking into the camera look wrong on a music edit.
+  Use laughs, smiles, action and general/wide shots instead, and don't show the same person in the same
+  setup twice.
 - **Rhythm that reads well:** people shots of 2–4 beats, broken up by 1-beat close-up inserts (hands,
   food, glasses, candles, gift details, lamps). Prefer people who are laughing or smiling.
 - **Close-ups from medium shots:** punch in (about 1.2–1.6× over the fill scale) on the laughing face.
