@@ -2,10 +2,14 @@
     --------------------------------------------------
     Lets Claude drive Premiere Pro without an MCP server.
     The Claude Bridge panel (Window > Extensions > Claude Bridge) calls ClaudeBridge.tick() about
-    once a second. Each tick runs every .jsx file in  D:\WORK\Claude\premiere-bridge\inbox  inside
+    once a second. Each tick runs every .jsx file in <bridge folder>/inbox inside
     (function(){ ... })() so a top-level `return` works, writes the result to
-    outbox\<file>.json = {file, ok, result | error+line, ms} and moves the script to done\.
+    outbox/<file>.json = {file, ok, result | error+line, ms} and moves the script to done/.
     Every few seconds it also writes status.json; a stale "time" there means the panel is closed.
+
+    Bridge folder: the one set with ClaudeBridge.useFolder(path), remembered for this user in
+    <user data>/ClaudePremiereBridge/bridge-folder.txt (%APPDATA% on Windows, ~/Library/Application
+    Support on macOS), else Documents/ClaudePremiereBridge.
 
     Premiere has no scriptable undo groups, so a bridge script is not one undo step.
     Install: scripts/install.ps1, restart Premiere, open the panel.
@@ -16,16 +20,37 @@ function __claudeBridgeRun(__src) {
 }
 
 (function () {
-    var ROOT = "D:/WORK/Claude/premiere-bridge";
-    var VERSION = "1.0.0";
-    var INBOX = new Folder(ROOT + "/inbox");
-    var OUTBOX = new Folder(ROOT + "/outbox");
-    var DONE = new Folder(ROOT + "/done");
-    var base = new Folder(ROOT);
-    if (!base.exists) base.create();
-    if (!INBOX.exists) INBOX.create();
-    if (!OUTBOX.exists) OUTBOX.create();
-    if (!DONE.exists) DONE.create();
+    var VERSION = "1.1.0";
+    // ExtendScript trap: the regex literal /\\/g is a SyntaxError, so split/join instead
+    function slash(p) { return String(p).split("\\").join("/").replace(new RegExp("/+$"), ""); }
+    function trim(s) { return String(s).replace(new RegExp("^\\s+|\\s+$", "g"), ""); }
+
+    var ROOT, INBOX, OUTBOX, DONE;
+    function setRoot(path) {
+        var r = new Folder(path);
+        if (!r.exists && !r.create()) return false;
+        var i = new Folder(path + "/inbox"), o = new Folder(path + "/outbox"), d = new Folder(path + "/done");
+        if (!i.exists) i.create();
+        if (!o.exists) o.create();
+        if (!d.exists) d.create();
+        if (!i.exists || !o.exists || !d.exists) return false;
+        ROOT = path; INBOX = i; OUTBOX = o; DONE = d;
+        return true;
+    }
+    // Premiere has no app.settings (After Effects' per-user store), so the folder is kept in a file
+    var SETTINGS = new File(Folder.userData.fsName + "/ClaudePremiereBridge/bridge-folder.txt");
+    function savedRoot() {
+        try { return SETTINGS.exists ? trim(readText(SETTINGS)) : ""; } catch (e) { return ""; }
+    }
+    function saveRoot(path) {
+        try {
+            if (!SETTINGS.parent.exists && !SETTINGS.parent.create()) return false;
+            writeText(SETTINGS, path);
+            return trim(readText(SETTINGS)) === path;
+        } catch (e) { return false; }
+    }
+    var saved = savedRoot();
+    if (!(saved && setRoot(slash(saved)))) setRoot(slash(Folder.myDocuments.fsName) + "/ClaudePremiereBridge");
 
     function q(s) {
         s = String(s);
@@ -81,14 +106,15 @@ function __claudeBridgeRun(__src) {
     };
 
     function beat(state, file) {
-        var s = { state: state, time: new Date().getTime(), bridge: VERSION,
+        var s = { state: state, time: new Date().getTime(), bridge: VERSION, root: ROOT,
                   premiere: app.version, project: projectName(), runs: B.count };
         if (file) s.file = file;
         writeText(new File(ROOT + "/status.json"), stringify(s));
     }
 
     function runInbox() {
-        var ran = [], files = INBOX.getFiles("*.jsx");
+        // a script that calls useFolder still gets its result (and done/ copy) in this folder
+        var ran = [], files = INBOX.getFiles("*.jsx"), outDir = OUTBOX, doneDir = DONE;
         if (!files || !files.length) return ran;
         files.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
         for (var i = 0; i < files.length; i++) {
@@ -98,7 +124,7 @@ function __claudeBridgeRun(__src) {
             if (!src.length && new Date().getTime() - f.modified.getTime() < 3000) continue;
             // Claim the script before running it: one that hangs Premiere must not run again
             // when the panel next starts.
-            var dest = new File(DONE.fsName + "/" + f.name);
+            var dest = new File(doneDir.fsName + "/" + f.name);
             if (dest.exists) dest.remove();
             f.copy(dest); f.remove();
             var t0 = new Date().getTime(), out = { file: f.name, ok: true };
@@ -109,7 +135,7 @@ function __claudeBridgeRun(__src) {
                 out.ok = false; out.error = err.toString(); out.line = err.line;
             }
             out.ms = new Date().getTime() - t0;
-            writeText(new File(OUTBOX.fsName + "/" + name + ".json"), stringify(out));
+            writeText(new File(outDir.fsName + "/" + name + ".json"), stringify(out));
             B.count++;
             ran.push({ file: f.name, ok: out.ok, ms: out.ms, error: out.error });
         }
@@ -126,12 +152,26 @@ function __claudeBridgeRun(__src) {
         } catch (e) {
             return stringify({ error: "Bridge error: " + e.toString() + " (line " + e.line + ")" });
         }
-        return stringify({ ran: ran, runs: B.count, messages: B.messages });
+        return stringify({ ran: ran, runs: B.count, root: ROOT, messages: B.messages });
     };
     B.info = function () {
         return stringify({ root: ROOT, bridge: VERSION, premiere: app.version, project: projectName() });
     };
     B.openRoot = function () { new Folder(ROOT).execute(); return "ok"; };
+
+    // Switches to another bridge folder and remembers it for this user (Claude does this on
+    // request). Returns "" or the reason it failed. The calling script's own result still goes
+    // to the folder it came from; the panel shows the new inbox after its next tick.
+    B.useFolder = function (path) {
+        path = slash(path);
+        if (!path) return "no folder given";
+        var from = ROOT;
+        if (!setRoot(path)) return "can't create or write " + path;
+        B.ROOT = ROOT;
+        if (!saveRoot(ROOT)) return "switched to " + ROOT + " for now, but couldn't remember it in " + SETTINGS.fsName;
+        B.log("Folder: " + new Folder(ROOT).fsName + " (was " + new Folder(from).fsName + ")");
+        return "";
+    };
 
     // Exports one frame of the active sequence to ROOT/frames/<name>.png and returns that path.
     // QE exportFramePNG mangles its path: after a backslash, a digit starts an octal escape (\0 cuts
@@ -142,7 +182,8 @@ function __claudeBridgeRun(__src) {
         var dir = new Folder(ROOT + "/frames");
         if (!dir.exists) dir.create();
         var path = dir.fsName + "\\" + name;
-        if (new RegExp("\\\\[0-9a-eF]").test(path)) throw new Error("unsafe for exportFramePNG: " + path);
+        if (new RegExp("\\\\[0-9a-eF]").test(path)) throw new Error("unsafe for exportFramePNG: " + path +
+            " (a folder name starts with a digit, a-e or F: switch the bridge with useFolder to a path without one)");
         app.enableQE();
         var qs = qe.project.getActiveSequence();
         if (!qs) throw new Error("no active sequence");

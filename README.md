@@ -42,7 +42,7 @@ hold that knowledge. Each one was written during real production work and grows 
 | [**Cinema 4D**](#cinema-4d) | 8 | Maxon's built-in MCP server (2026.4+) or [ttiimmaacc/cinema4d-mcp](https://github.com/ttiimmaacc/cinema4d-mcp), headless `c4dpy` | C4D 2026–2027 + Redshift · Windows, macOS |
 | [**Unreal Engine**](#unreal-engine) | 8 | Epic's Unreal MCP plugin, Python remote execution | UE 5.8 · Windows |
 | [**After Effects**](#after-effects-and-premiere-pro) | 4 | [Claude Bridge panel](adobe/aftereffects-bridge#readme) (included) | AE 2026 · Windows, macOS |
-| [**Premiere Pro**](#after-effects-and-premiere-pro) | 1 | Bridge panel (included) | Premiere 2026 · Windows |
+| [**Premiere Pro**](#after-effects-and-premiere-pro) | 1 | [Bridge panel](adobe/premiere-bridge/SKILL.md#installing-and-finding-it-verified) (included) | Premiere 2026–2027 · Windows |
 | [**Figma**](#figma) | 1 | Figma's MCP server, Figma in Chrome for local fonts | Figma, Dec 2026 · Windows |
 | [**General**](#general) | 3 | No app needed | Python, ffmpeg |
 
@@ -123,8 +123,9 @@ Step-by-step setup: [cinema4d-mcp/SETUP.md](cinema4d/cinema4d-mcp/SETUP.md).
 
 ### After Effects and Premiere Pro
 
-Neither app has an MCP server, so each gets a small panel, included here. Claude drops a signed
-script into a folder, the panel runs it and writes the result back.
+Neither app has an MCP server, so each gets a small panel, included here. Claude drops a script
+into a folder (After Effects runs only Claude's signed ones), the panel runs it and writes the
+result back.
 
 <table>
 <tr>
@@ -187,7 +188,8 @@ claude plugin update cinema4d@dima-rdnv
 ```
 
 The After Effects and Premiere panels are installed separately: see the
-[After Effects bridge guide](adobe/aftereffects-bridge#readme).
+[After Effects bridge guide](adobe/aftereffects-bridge#readme) and the Premiere skill's
+[install steps](adobe/premiere-bridge/SKILL.md#installing-and-finding-it-verified).
 
 <details>
 <summary><b>Claude Code, as a git clone</b> (if you want Claude to add its findings back)</summary>

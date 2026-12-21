@@ -10,21 +10,36 @@ open, `index.html` calls `ClaudeBridge.tick()` in `host.jsx` about once a second
 every `*.jsx` in `<ROOT>/inbox`, **moves it to `done/` first**, runs it inside `(function(){ ... })()`
 (so a top-level `return` works) and writes `<ROOT>/outbox/<name>.json` = `{file, ok, result |
 error+line, ms}`. `<ROOT>/status.json` is rewritten every ~5 s: `{state: listening|paused|running,
-time, file (while running), premiere, project, runs}`. `ROOT` is this machine's bridge
-root (the `ROOT` line in `host.jsx`; its value is kept in memory, not in this repo). `$.global.ClaudeBridge` exposes `ROOT`, `stringify`, `readText`,
-`writeText`, `log` (shown in the panel) and `exportFrame` (below).
+time, root, file (while running), premiere, project, runs}`. `ROOT` (the bridge folder) is the one
+last set with `ClaudeBridge.useFolder(path)`, remembered per user in
+`<Folder.userData>/ClaudePremiereBridge/bridge-folder.txt` (`%APPDATA%` on Windows), else
+`Documents/ClaudePremiereBridge` (not the After Effects bridge's `Documents/ClaudeBridge`).
+`$.global.ClaudeBridge` exposes `ROOT`, `VERSION`, `stringify`, `readText`, `writeText`, `log`
+(shown in the panel), `useFolder`, `info()` and `exportFrame` (below).
 
 **Premiere has no scriptable undo groups**: a bridge script is not one Ctrl+Z. Before anything
 destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the user save first.
 
-## Installing (verified)
-- `scripts/install.ps1` sets `HKCU\Software\Adobe\CSXS.12\PlayerDebugMode = "1"` (string), self-signs
-  the panel when `ZXPSignCmd.exe` in the signing folder beside the bridge root exists, and copies it to
+## Installing and finding it (verified)
+- `scripts/install.ps1` self-signs the panel with `ZXPSignCmd.exe` from `-SigningDir` (default
+  `~/.claude/cep-signing`, the same kit as the After Effects bridge; the script prints the download
+  command if the tool is missing) and copies it to
   `%APPDATA%\Adobe\CEP\extensions\com.claude.premierebridge`. Then Window › Extensions › Claude Bridge
   (with a project open; whether the Home screen offers it is unverified). Keep it docked so it stays
-  open; whether it reopens by itself after a restart is unverified.
+  open; whether it reopens by itself after a restart is unverified. Up to panel 1.0 the script also
+  set `PlayerDebugMode`; a signed panel doesn't need it.
+- **Finding ROOT:** the panel's status line reads `Listening… · N run · inbox: <ROOT>/inbox`. Without
+  asking: read `%APPDATA%/ClaudePremiereBridge/bridge-folder.txt` (no file = the default
+  `Documents/ClaudePremiereBridge`), then check that `<ROOT>/status.json` has a fresh `time` (older
+  than ~10 s = panel closed or listening elsewhere). Old `done/` + `outbox/` files show what earlier
+  sessions did.
+- **Switching folders** (verified 27.0.1, panel 1.1.0): a script returning
+  `$.global.ClaudeBridge.useFolder(path)` switches and remembers it; it returns `""` or the reason.
+  That script's own JSON still lands in the folder it came from. Don't write `bridge-folder.txt`
+  yourself while Premiere runs: the bridge reads it only when `host.jsx` loads.
 - **CEP 12.0.1 ignores PlayerDebugMode.** An unsigned panel just doesn't open: no window, no
-  CEPHtmlEngine process. `%TEMP%\CEP12-PPRO.log` (needs `LogLevel` ≥ 1 under the same key) says
+  CEPHtmlEngine process. `%TEMP%\CEP12-PPRO.log` (needs string `LogLevel` ≥ 1 under
+  `HKCU\Software\Adobe\CSXS.12`) says
   `Signature verification failed for extension com.claude.premierebridge.panel`. Self-signing fixes
   it: `ZXPSignCmd.exe` 4.1.3 x64 from Adobe-CEP/CEP-Resources (`ZXPSignCMD/4.1.3/x64`, git blob
   `f5df2ed8…`; it has no Authenticode signature, so check the hash). The certificate and its
@@ -97,7 +112,9 @@ destructive, work on a copy (`app.project.saveAs`, see Relinking) or have the us
   backslash (`…\frames\d2\abc_def` wrote `…\framesd2abc_def.png`). **`\F` hung Premiere for good.**
   Forward slashes, a `.png` ending or doubled backslashes throw "Unknown error exception".
   Lowercase f–z and uppercase A–E survive. The helper allows names `[f-z][a-z0-9_-]*` only and
-  refuses folders with an unsafe segment.
+  refuses folders with an unsafe segment. The default ROOT sits under the user's profile, so a user
+  name (`C:\Users\<name>`) starting with a digit, a–e or F makes it refuse every frame: switch the
+  bridge with `useFolder` to a folder whose every segment is safe (e.g. `C:/ClaudePremiereBridge`).
 - Look at frames with Pillow (`uv run --with pillow python -I …`): before|after side by side plus a 1:1
   centre crop shows both framing and fine detail.
 - **One frame at full precision** (HDR, or more than 8 bits): `seq.setInPoint(sec)`,

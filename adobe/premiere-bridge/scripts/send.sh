@@ -3,7 +3,7 @@
 # Stages $STAGE/NAME.jsx into the Premiere bridge inbox atomically and waits for outbox/NAME.json.
 #   STAGE  folder where scripts are written (default: current dir)
 #   BRIDGE bridge root, required (the folder holding inbox/ and outbox/)
-STAGE="${STAGE:-.}"; BRIDGE="${BRIDGE:?set BRIDGE to the bridge root (the folder holding inbox/ and outbox/)}"; n="$1"
+STAGE="${STAGE:-.}"; BRIDGE="${BRIDGE:?set BRIDGE to the bridge folder holding inbox/ and outbox/ (the panel status line shows it; default Documents/ClaudePremiereBridge)}"; n="$1"
 rm -f "$BRIDGE/outbox/$n.json"
 # write under a non-.jsx name first, then rename: the bridge globs *.jsx every second and
 # would otherwise run a half-written (often empty) file

@@ -79,6 +79,7 @@
         log(r.error, "fail");
       } else {
         runs = r.runs;
+        if (r.root) root = r.root;   // follows ClaudeBridge.useFolder
         r.messages.forEach(function (m) { log("  " + m); });
         r.ran.forEach(function (x) {
           log((x.ok ? "OK   " : "FAIL ") + x.file + " (" + x.ms + " ms)" + (x.ok ? "" : " – " + x.error), x.ok ? "" : "fail");
