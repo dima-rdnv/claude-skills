@@ -26,7 +26,7 @@ function __claudeBridgeRun(__src) {
 }
 
 (function () {
-    var VERSION = "2.1.0", SECTION = "ClaudeBridge", KEY = "root";
+    var VERSION = "2.1.1", SECTION = "ClaudeBridge", KEY = "root";
     function slash(p) { return String(p).replace(/\\/g, "/"); }
     function inScripts(path) { return /\/Scripts(\/(ScriptUI Panels|Startup|Shutdown))?$/i.test(path); }
 

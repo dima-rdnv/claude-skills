@@ -11,7 +11,7 @@
     signature. A new host.jsx loads when the panel is closed and reopened.
 #>
 param(
-    [string]$SigningDir = "D:\WORK\Claude\premiere-bridge-signing",
+    [string]$SigningDir = (Join-Path $HOME ".claude\cep-signing"),   # same default as install.sh on a Mac
     [string]$ShareTo = ""   # not "$Out": PowerShell names ignore case, and $out holds tool output below
 )
 $ErrorActionPreference = "Stop"
@@ -25,7 +25,14 @@ function Mirror($from, $to) {
 }
 
 $zxpSign = Join-Path $SigningDir "ZXPSignCmd.exe"
-if (-not (Test-Path $zxpSign)) { throw "No ZXPSignCmd.exe in $SigningDir; After Effects refuses unsigned CEP panels." }
+if (-not (Test-Path $zxpSign)) {
+    throw @"
+No ZXPSignCmd.exe in $SigningDir; After Effects refuses unsigned CEP panels. Get Adobe's tool once:
+  New-Item -ItemType Directory -Force "$SigningDir" | Out-Null
+  Invoke-WebRequest https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/master/ZXPSignCMD/4.1.3/x64/ZXPSignCmd.exe -OutFile "$zxpSign"
+then run this script again (or pass -SigningDir to use a folder that already has it).
+"@
+}
 $cert = Join-Path $SigningDir "claude-bridge.p12"
 $pwFile = Join-Path $SigningDir "claude-bridge.p12.password"
 if (-not (Test-Path $cert)) {

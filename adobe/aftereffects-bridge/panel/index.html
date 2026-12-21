@@ -38,7 +38,7 @@
   "use strict";
   var cep = window.__adobe_cep__;
   var nodeRequire = (window.cep_node && window.cep_node.require) || window.require;
-  var POLL_MS = 1000, BEAT_MS = 5000, VERSION = "2.1.0";
+  var POLL_MS = 1000, BEAT_MS = 5000, VERSION = "2.1.1";
   var fs = null, path = null;
   var root = "", loaded = false, paused = false, quitting = false, busy = false, busySince = 0;
   var runs = 0, lastBeat = 0, lastAnswer = 0, lastProblem = "";
@@ -65,7 +65,7 @@
     if (quitting) return setStatus("After Effects is quitting: the bridge has stopped", "off");
     var inbox = root ? path.join(root, "inbox") : "…";
     if (paused) setStatus("Stopped (inbox: " + inbox + ")", "off");
-    else setStatus("Listening… (inbox: " + inbox + ")" + (runs ? "  ·  " + runs + " run" : ""));
+    else setStatus("Listening… (inbox: " + inbox + ")" + (runs ? "  ·  " + runs + (runs == 1 ? " run" : " runs") : ""));
   }
   function problem(text) {   // log each distinct problem once, keep showing it in the status line
     setStatus(text, "off");

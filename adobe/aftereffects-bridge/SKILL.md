@@ -40,8 +40,9 @@ button, a status line showing the inbox, and a log. `$.global.ClaudeBridge` expo
   `%APPDATA%/Adobe/After Effects/<ver>/Adobe After Effects <ver> Prefs.txt`, section
   `["Settings_ClaudeBridge"]`, key `"root"`; a heartbeat older than a few seconds = panel closed.
 - Install (verified AE 2026, Windows): `scripts/install.ps1` self-signs `panel/` with
-  `ZXPSignCmd.exe` from `-SigningDir` (default `D:\WORK\Claude\premiere-bridge-signing`, shared
-  with the Premiere bridge; CEP 12 refuses unsigned panels and ignores PlayerDebugMode), copies it
+  `ZXPSignCmd.exe` from `-SigningDir` (default `~/.claude/cep-signing`; the script prints the
+  download command if the tool is missing; one kit can sign the Premiere panel too; CEP 12
+  refuses unsigned panels and ignores PlayerDebugMode), copies it
   to `%APPDATA%\Adobe\CEP\extensions\com.claude.aebridge`, and removes the old ScriptUI panel
   (`ClaudeBridge.jsx` in AE's ScriptUI Panels folders) so two bridges never share an inbox.
   `-ShareTo <dir>` also writes the signed copy Windows colleagues install (they copy that folder into
