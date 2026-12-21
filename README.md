@@ -69,7 +69,6 @@ flowchart LR
   H["Houdini"] -- "Alembic, VDB" --> C4D["Cinema 4D<br/>+ Redshift"]
   C4D -- "camera" --> H
   C4D -- "FBX, Alembic,<br/>materials" --> UE["Unreal Engine<br/>Path Tracer"]
-  C4D -- "LED wall rig" --> UE
   C4D -- "renders, 3D camera,<br/>nulls" --> AE["After Effects"]
   H -- "GL passes" --> AE
   VO["Voice-over"] -- "word timings<br/>in frames" --> AE
