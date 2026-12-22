@@ -53,3 +53,19 @@ travelling or vanishing.
   Empty space needs distance: the structure at about a fifth of the frame width, streams starting between
   "close to the lens" and "far behind the structure" (log-uniform depth), on a circle outside the frame's
   diagonal at that depth.
+
+## Cards that face the camera and stay level (verified 2027.0)
+- The Target effector's "Look At Camera" faces every clone exactly, but none of its Up Vector options
+  (None, ±X, ±Y, ±Z) kept all cards level with a pitched wide-angle camera and a turning cloner: +X left a
+  median tilt of 25–40°, ±Y turned cards a quarter turn, None had a median of 4° but single cards 80° off.
+- Do it in the Python effector instead, for every clone, in cloner space:
+  `z = normalize(eye - pos)`, `x = normalize(z * right.Dot(z) - right)`, `y = z.Cross(x)`, each times the
+  old axis length, with `eye = to_local * cam_mg.off`, `right = to_local.MulV(cam_mg.v1)`.
+  `x` is the camera's right axis pushed into the card's plane; adding a multiple of the view ray does not
+  change where a direction points in the picture, so the card's top edge is exactly level in the frame
+  (measured 0.000°) while the card still faces the camera's position. The sign (x against camera right)
+  matches what the Target effector produced, so pictures are not mirrored.
+- Camera: a link, or when empty `(doc.GetRenderBaseDraw() or doc.GetActiveBaseDraw()).GetSceneCamera(doc)`,
+  and switch on `OEPYTHON_CAMERADEPENDENT`. Take the Target effector out of the list, or it overrides this.
+- For batches that stay together in a steady flow: one speed (trips per loop) per batch, not per clone,
+  small jitter (a quarter of the batch spacing), each batch on one stream.
