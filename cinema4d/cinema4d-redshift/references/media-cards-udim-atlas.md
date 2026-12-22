@@ -44,6 +44,20 @@ folder (`MSG_DESCRIPTION_COMMAND` in `message()`). Reading a picture's size: `Ba
   length (187 children on rows of 5), or the same pictures line up in columns.
 - Clone i wears child `i % count`, which makes the layout reproducible in another app.
 
+## A seed that re-deals the pictures and keeps the spacing
+- A random re-deal breaks the "same subject far apart" rule: a greedy random deal with the rule failed on
+  every one of 999 seeds when one subject had 7 cards among 187. Keep the pattern of a hand-tuned order instead:
+  subjects with as many photos and clips trade places, a subject's own cards trade places, and the whole order
+  turns round the loop and may reverse. Every seed is then valid by construction (1,000 seeds gave 1,000 orders,
+  all at cost 0), and it takes 0.2 ms.
+- Use a small integer generator that is exact in doubles, `x = x * 48271 % 2147483647`, and the same steps run
+  identically in Python and JavaScript, so another app can show the same deal for the same seed.
+- In the tag: cards carry "Order" (place in the base order) and "Subject" user data; `message()` re-orders the
+  children on `MSG_DESCRIPTION_POSTSETPARAMETER` for the seed (`data["descid"]`, main thread only), with
+  `AddUndo(UNDOTYPE_HIERARCHY_PSR, card)` before each move. Setting the user data from a script fires it too,
+  so a test on `doc.GetClone(COPYFLAGS_DOCUMENT)` proves the path. It changes the object order, so it is not
+  per take and not keyable.
+
 ## Checking
 - Render three frames through `Commandline.exe` and look at them: right picture, not mirrored, right
   shape, clips in step with the timeline.
