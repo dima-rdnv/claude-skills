@@ -55,3 +55,16 @@ bmp.Save(dst, c4d.FILTER_EXR, opts, c4d.SAVEBIT_ALPHA | c4d.SAVEBIT_32BITCHANNEL
   to 149 s a frame.
 - Where a frozen app is stuck, without a debugger: Python `ctypes` with `StackWalk64` gives module and offset
   for each thread; the text strings referenced near those offsets name the source files.
+
+## What a healthy Team Render job looks like (same machine, same scene type, after a C4D restart)
+- Final image files appear in the output folder **within seconds of each frame, out of order** (0021, 0422,
+  0022 …). A `<GUID>.tmp` shows up for a moment and is gone again.
+- `job.ini` in the job folder keeps `progress=0 framesrel=0 framesabs=0` in a healthy run too: it is not a
+  sign of trouble. The job folder disappears when the job is done.
+- So the failure above (hundreds of `.tmp`, no image file) is visible in the first minute. It happened in a
+  session whose first queue starts had ended in "Error - Saving Image"; after a restart of Cinema 4D the
+  same farm saved normally. Whether the failed starts caused it is not proven.
+- Before a long job: create the `$prj_$take` output folder, run the asset check, then queue a copy of the
+  scene with a 3-frame range (GUI-process `LoadDocument` + `SaveDocument` under another name, same folder),
+  Team Render on, and wait for its three files. Only then queue the real job. Switch older rows off first
+  (`EnableElement(i, False)`), or `BR_START` runs them too.
