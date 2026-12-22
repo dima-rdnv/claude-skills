@@ -58,6 +58,21 @@ folder (`MSG_DESCRIPTION_COMMAND` in `message()`). Reading a picture's size: `Ba
   so a test on `doc.GetClone(COPYFLAGS_DOCUMENT)` proves the path. It changes the object order, so it is not
   per take and not keyable.
 
+## Team Render: two asset traps (verified C4D 2027.0, Windows, Dec 2026)
+A Render Queue job with Team on failed twice with "Error - Saving Image" after 0 seconds, before any frame, and
+its job folder under `<prefs>/teamrender/users/<user>/` was created and removed at once. Creating the output
+folders did not help. `c4d.documents.GetAllAssetsNew(doc, False, "", c4d.ASSETDATA_FLAG_NONE, out)` showed why:
+- **A Filename user-data field that holds a folder is listed as a missing asset** (result
+  `GETALLASSETSRESULT_MISSING`, `exists` False, `owner` = the tag). Keep a folder in a String field instead.
+  To change the type and keep the id and the place in the panel: remove the field and the ones after it, then
+  `SetUserDataContainer(DescID(DescLevel(ID_USERDATA, DTYPE_SUBCONTAINER), DescLevel(id, DTYPE_STRING)), bc)`
+  and put the later ones back.
+- **Only UDIM tiles 1001 to 1100 are listed as assets.** With 172 tiles, 81 were not listed, so Team Render
+  would not send them to the clients. Name each later tile in a hidden Filename user-data field
+  (`bc[c4d.DESC_HIDE] = True`, id = the tile number): hidden fields are listed as assets too.
+After both fixes the asset result was `GETALLASSETSRESULT_OK` (1; FAILED is 0, MISSING is 2), all tiles were
+listed, and the same queue job started. Run the asset check before any farm render of a script-built scene.
+
 ## Checking
 - Render three frames through `Commandline.exe` and look at them: right picture, not mirrored, right
   shape, clips in step with the timeline.
