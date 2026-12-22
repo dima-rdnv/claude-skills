@@ -69,3 +69,19 @@ travelling or vanishing.
   and switch on `OEPYTHON_CAMERADEPENDENT`. Take the Target effector out of the list, or it overrides this.
 - For batches that stay together in a steady flow: one speed (trips per loop) per batch, not per clone,
   small jitter (a quarter of the batch spacing), each batch on one stream.
+
+## One control object for several effectors (verified 2027.0)
+- Put every setting on a null (top groups per effector plus one shared group, sub-groups inside) and give
+  each Python effector only a link to it and a "Set" choice. Read it as `{top group: {name: value}}` by
+  walking `DESC_PARENTGROUP` (`pg[pg.GetDepth() - 1].id`, 0 for a top-level group), so the same setting
+  name can exist in each group.
+- Changing a setting on the null does not make the effectors update until the time changes. A Python tag
+  on the null fixes it: in `main()` build a signature of the null's user data and, when it changed,
+  `SetDirty(c4d.DIRTYFLAGS_DATA)` on the effectors. Each control then moved only its own cloner at once.
+- **Don't recycle user data on an object.** After `RemoveUserData` on all entries, a new link entry got
+  an old slot and `obj[did] = link` failed with "__setitem__ expected float, not c4d.BaseObject" (the old
+  value's type stays behind). Make a fresh object and swap it in the cloner's effector list instead.
+- Friendlier controls than "trips" and "fractions": Batches and Sends per loop (generation), Flight time
+  in frames with a per-batch variation (speed; any value keeps the loop, because only the flying share of
+  a cycle changes), Spread along as a share of the stream length (`delay = back * along * T` in cycle
+  units), Width at start / end across it.
